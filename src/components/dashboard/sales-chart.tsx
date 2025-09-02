@@ -25,7 +25,7 @@ export function SalesChart() {
             <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={monthlySales} margin={{ top: 20, right: 20, left: -20, bottom: 5 }}>
                     <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
-                    <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `R$ ${value / 1000}k`} />
+                    <YAxis domain={[0, 5000000]} stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `R$ ${value / 1000}k`} />
                     <Tooltip cursor={false} content={<ChartTooltipContent indicator="dot" formatter={(value, name, payload) => {
                         return (
                            <div className="flex flex-col gap-0.5">
