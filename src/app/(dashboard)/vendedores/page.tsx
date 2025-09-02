@@ -34,15 +34,18 @@ import type { Salesperson } from "@/lib/types";
 import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
 import { PlusCircle, User as UserIcon } from "lucide-react";
 import { useAppContext } from "@/context/app-provider";
+import { useToast } from "@/hooks/use-toast";
 
 export default function VendedoresPage() {
   const router = useRouter();
   const { salespeople, addSalesperson } = useAppContext();
+  const { toast } = useToast();
   const [newSalespersonName, setNewSalespersonName] = useState("");
   const [newSalespersonWhatsapp, setNewSalespersonWhatsapp] = useState("");
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleAvatarChange = (e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -65,14 +68,30 @@ export default function VendedoresPage() {
 
   const handleAddSalesperson = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (newSalespersonName.trim() && newSalespersonWhatsapp.trim()) {
-      const newSalespersonData = {
-        name: newSalespersonName,
-        whatsapp: newSalespersonWhatsapp,
-      };
-      await addSalesperson(newSalespersonData, avatarFile);
-      resetForm();
-      setIsDialogOpen(false); 
+    if (newSalespersonName.trim() && newSalespersonWhatsapp.trim() && !isSubmitting) {
+      setIsSubmitting(true);
+      try {
+        const newSalespersonData = {
+          name: newSalespersonName,
+          whatsapp: newSalespersonWhatsapp,
+        };
+        await addSalesperson(newSalespersonData, avatarFile);
+        toast({
+          title: "Sucesso!",
+          description: "Novo vendedor adicionado.",
+        });
+        resetForm();
+        setIsDialogOpen(false); 
+      } catch (error) {
+        console.error("Erro ao adicionar vendedor:", error);
+        toast({
+          variant: "destructive",
+          title: "Erro ao adicionar vendedor",
+          description: "Não foi possível fazer o upload da imagem ou salvar os dados. Tente novamente.",
+        });
+      } finally {
+        setIsSubmitting(false);
+      }
     }
   };
   
@@ -164,7 +183,9 @@ export default function VendedoresPage() {
                 </div>
               </div>
               <DialogFooter>
-                  <Button type="submit">Adicionar Vendedor</Button>
+                  <Button type="submit" disabled={isSubmitting}>
+                    {isSubmitting ? "Adicionando..." : "Adicionar Vendedor"}
+                  </Button>
               </DialogFooter>
             </form>
           </DialogContent>
