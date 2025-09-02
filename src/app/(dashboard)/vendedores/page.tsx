@@ -40,6 +40,8 @@ export default function VendedoresPage() {
   const router = useRouter();
   const { salespeople, addSalesperson } = useAppContext();
   const { toast } = useToast();
+  
+  const [isOpen, setIsOpen] = useState(false);
   const [newSalespersonName, setNewSalespersonName] = useState("");
   const [newSalespersonWhatsapp, setNewSalespersonWhatsapp] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -63,7 +65,7 @@ export default function VendedoresPage() {
           description: "Novo vendedor adicionado.",
         });
         resetForm();
-        // The dialog will close automatically on successful submission if we structure it right
+        setIsOpen(false); // Fecha o diálogo com sucesso
       } catch (error) {
         console.error("Erro ao adicionar vendedor:", error);
         toast({
@@ -93,9 +95,13 @@ export default function VendedoresPage() {
             Gerencie sua equipe de vendas.
           </p>
         </div>
-        <Dialog onOpenChange={(open) => !open && resetForm()}>
+        <Dialog open={isOpen} onOpenChange={(open) => {
+          if (isSubmitting) return; // Não deixa fechar enquanto envia
+          setIsOpen(open);
+          if (!open) resetForm();
+        }}>
           <DialogTrigger asChild>
-            <Button>
+            <Button onClick={() => setIsOpen(true)}>
               <PlusCircle className="mr-2 h-4 w-4" />
               Adicionar Vendedor
             </Button>
@@ -139,6 +145,9 @@ export default function VendedoresPage() {
                 </div>
               </div>
               <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setIsOpen(false)} disabled={isSubmitting}>
+                  Cancelar
+                </Button>
                 <Button type="submit" disabled={isSubmitting}>
                   {isSubmitting ? "Adicionando..." : "Adicionar Vendedor"}
                 </Button>
