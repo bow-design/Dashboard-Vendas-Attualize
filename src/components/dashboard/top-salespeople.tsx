@@ -7,28 +7,27 @@ import { cn } from "@/lib/utils";
 export function TopSalespeople() {
   const getTrophyColor = (index: number) => {
     if (index === 0) return "text-yellow-400";
-    if (index === 1) return "text-gray-400";
+    if (index === 1) return "text-gray-300";
     if (index === 2) return "text-yellow-600";
-    return "text-muted-foreground";
+    return "text-transparent";
   };
 
   return (
-    <Card className="bg-gradient-to-br from-orange-400 to-orange-600">
+    <Card className="bg-gradient-to-br from-orange-400 via-orange-500 to-orange-600 text-white">
       <CardHeader className="flex flex-row items-center gap-2">
-        <BarChart2 className="h-5 w-5 text-primary" />
-        <CardTitle className="text-base font-bold">TOP VENDEDORES</CardTitle>
+        <BarChart2 className="h-5 w-5 text-white" />
+        <CardTitle className="text-base font-bold text-white">TOP VENDEDORES</CardTitle>
       </CardHeader>
       <CardContent>
         <div className="space-y-4">
-          <div className="grid grid-cols-4 items-center text-xs text-muted-foreground px-4">
+          <div className="grid grid-cols-3 items-center text-xs px-4 font-semibold">
             <span className="col-span-2">Vendedor</span>
             <span className="text-right">Faturamento</span>
-            <span className="text-right">% Meta</span>
           </div>
           {topSalespeople.slice(0, 3).map((salesperson, index) => (
             <div
               key={salesperson.name}
-              className="grid grid-cols-4 items-center gap-2 bg-muted/30 p-2 rounded-lg"
+              className="grid grid-cols-3 items-center gap-2 bg-white/20 p-2 rounded-lg"
             >
               <div className="col-span-2 flex items-center gap-2">
                 <Avatar className="h-8 w-8">
@@ -56,13 +55,6 @@ export function TopSalespeople() {
                   currency: "BRL",
                 }).format(salesperson.sales)}
               </p>
-              <div className="flex items-center justify-end gap-2 text-right">
-                <div className={cn("h-2 w-2 rounded-full", salesperson.sales > 30000 ? "bg-green-500" : "bg-red-500" )}></div>
-                <span className="text-sm font-semibold">
-                    {salesperson.sales > 30000 ? '138%' : '98%'}
-                </span>
-              </div>
-
             </div>
           ))}
         </div>
