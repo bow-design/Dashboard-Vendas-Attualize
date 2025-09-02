@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -15,7 +14,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Client, ClientStatus } from "@/lib/types";
-import { useAppContext } from "@/context/app-provider";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { CalendarIcon } from "lucide-react";
 import { Calendar } from "./ui/calendar";
@@ -23,11 +21,12 @@ import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { Timestamp } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
+import { useAppContext } from "@/context/app-provider";
 
 interface ClientFormDialogProps {
   client?: Client;
-  onClientAdded?: (client: Omit<Client, 'id' | 'userId' | 'date'> & { date?: Date }) => Promise<void>;
-  onClientUpdated?: (client: Client) => Promise<void>;
+  onClientAdded: (client: Omit<Client, 'id' | 'userId' | 'date'> & { date?: Date }) => Promise<void>;
+  onClientUpdated: (client: Client) => Promise<void>;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -83,7 +82,7 @@ export function ClientFormDialog({ open, onOpenChange, client, onClientAdded, on
 
     setIsSubmitting(true);
     try {
-      if (isEditing && client && onClientUpdated) {
+      if (isEditing && client) {
         await onClientUpdated({
           id: client.id,
           name,
@@ -95,7 +94,7 @@ export function ClientFormDialog({ open, onOpenChange, client, onClientAdded, on
           userId: client.userId
         });
          toast({ title: "Sucesso!", description: "Cliente atualizado." });
-      } else if (!isEditing && onClientAdded) {
+      } else if (!isEditing) {
         await onClientAdded({
           name,
           city,
