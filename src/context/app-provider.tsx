@@ -1,10 +1,10 @@
 "use client";
 
-import { createContext, useContext, useState, ReactNode, useEffect, useCallback } from 'react';
+import { createContext, useContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
 import { monthlySales as initialMonthlySales } from '@/lib/data';
 import type { Client, ClientStatus, MonthlySale, Salesperson, CompanyConfig } from '@/lib/types';
 import { db, storage } from '@/lib/firebase';
-import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, Timestamp, query, where, getDocs, writeBatch } from 'firebase/firestore';
+import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, Timestamp, query, where } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { useAuth } from './auth-provider';
 
@@ -42,11 +42,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [clients, setClients] = useState<Client[]>([]);
   const [salespeople, setSalespeople] = useState<Salesperson[]>([]);
   const [companyConfig, setCompanyConfig] = useState<CompanyConfig | null>(null);
-  const [topSalespeople, setTopSalespeople] = useState<Salesperson[]>([]);
-  const [monthlySales, setMonthlySales] = useState<MonthlySale[]>(initialMonthlySales);
-  const [newClientsThisMonth, setNewClientsThisMonth] = useState<Record<ClientStatus, number>>({
-    "Negociando": 0, "Fechado": 0, "Desistiu": 0, "Não respondeu": 0
-  });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -65,8 +60,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const unsubscribeClients = onSnapshot(clientsQuery, (snapshot) => {
       const clientsData = snapshot.docs.map(toClient);
       setClients(clientsData);
-      setLoading(false);
-    });
+      setLoading(false); // Move loading to false after clients are fetched, as it's the main data
+    }, () => setLoading(false)); // Also handle error case
 
     const salespeopleQuery = query(collection(db, 'salespeople'), where('userId', '==', userId));
     const unsubscribeSalespeople = onSnapshot(salespeopleQuery, (snapshot) => {
@@ -80,7 +75,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
             const configDoc = snapshot.docs[0];
             setCompanyConfig({ id: configDoc.id, ...configDoc.data() } as CompanyConfig);
         } else {
-            // Create a default config if one doesn't exist
             const newConfig = { userId, companyName: 'Sua Empresa' };
             addDoc(collection(db, 'companyConfig'), newConfig);
         }
@@ -93,55 +87,52 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
   }, [user]);
 
-  const calculateSalesData = useCallback((allClients: Client[], allSalespeople: Salesperson[]) => {
-    // Calculate total sales per salesperson
-    const salesMap = allSalespeople.reduce((acc, s) => {
-        acc[s.name] = 0;
-        return acc;
+  const salespeopleWithSales = useMemo(() => {
+    const salesMap = salespeople.reduce((acc, s) => {
+      acc[s.name] = 0;
+      return acc;
     }, {} as Record<string, number>);
-    
-    allClients.forEach(client => {
-        if (client.status === 'Fechado' && salesMap.hasOwnProperty(client.salesperson)) {
-            salesMap[client.salesperson] += client.value;
-        }
+
+    clients.forEach(client => {
+      if (client.status === 'Fechado' && salesMap.hasOwnProperty(client.salesperson)) {
+        salesMap[client.salesperson] += client.value;
+      }
     });
+    
+    return salespeople.map(s => ({ ...s, sales: salesMap[s.name] || 0 }));
+  }, [clients, salespeople]);
 
-    const updatedSalespeople = allSalespeople.map(s => ({ ...s, sales: salesMap[s.name] || 0 }));
-    setSalespeople(updatedSalespeople); // Update state for UI
-    setTopSalespeople([...updatedSalespeople].sort((a, b) => b.sales - a.sales));
-
-    // Calculate monthly sales for the chart
-    const newMonthlySales = [...initialMonthlySales].map(m => ({...m, total: 0}));
-    allClients.forEach(client => {
+  const topSalespeople = useMemo(() => {
+    return [...salespeopleWithSales].sort((a, b) => b.sales - a.sales);
+  }, [salespeopleWithSales]);
+  
+  const monthlySales = useMemo(() => {
+    const newMonthlySales = initialMonthlySales.map(m => ({ ...m, total: 0 }));
+    clients.forEach(client => {
       if (client.status === 'Fechado') {
         const date = (client.date as any).toDate ? (client.date as Timestamp).toDate() : client.date as Date;
         const monthIndex = date.getMonth();
-        newMonthlySales[monthIndex].total += client.value;
+        if(newMonthlySales[monthIndex]) {
+          newMonthlySales[monthIndex].total += client.value;
+        }
       }
     });
-    setMonthlySales(newMonthlySales);
+    return newMonthlySales;
+  }, [clients]);
 
-    // Calculate new clients this month for stats cards
+  const newClientsThisMonth = useMemo(() => {
     const now = new Date();
     const currentMonth = now.getMonth();
     const currentYear = now.getFullYear();
     const counts: Record<ClientStatus, number> = { "Negociando": 0, "Fechado": 0, "Desistiu": 0, "Não respondeu": 0 };
-    allClients.forEach(client => {
+    clients.forEach(client => {
       const date = (client.date as any).toDate ? (client.date as Timestamp).toDate() : client.date as Date;
       if(date.getFullYear() === currentYear && date.getMonth() === currentMonth) {
         counts[client.status]++;
       }
     });
-    setNewClientsThisMonth(counts);
-
-  }, []);
-
-  useEffect(() => {
-    if (clients.length > 0 || salespeople.length > 0) {
-      calculateSalesData(clients, salespeople);
-    }
-  }, [clients, salespeople, calculateSalesData]);
-  
+    return counts;
+  }, [clients]);
 
   const addClient = async (client: Omit<Client, 'id' | 'date' | 'userId'> & { date?: Date }) => {
     if (!user) return;
@@ -201,13 +192,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
 
 
-  const getClientsBySalesperson = (salespersonName: string) => {
+  const getClientsBySalesperson = useCallback((salespersonName: string) => {
     return clients.filter(c => c.salesperson === salespersonName).sort((a, b) => {
       const dateA = (a.date as any).toDate ? (a.date as Timestamp).toDate() : a.date as Date;
       const dateB = (b.date as any).toDate ? (b.date as Timestamp).toDate() : b.date as Date;
       return dateB.getTime() - dateA.getTime();
     });
-  };
+  }, [clients]);
 
   const getNewClientsThisMonthBySalesperson = useCallback((salespersonName: string) => {
     const now = new Date();
@@ -228,7 +219,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const value = {
     clients,
-    salespeople,
+    salespeople: salespeopleWithSales, // Provide salespeople with updated sales
     topSalespeople,
     monthlySales,
     newClientsThisMonth,
