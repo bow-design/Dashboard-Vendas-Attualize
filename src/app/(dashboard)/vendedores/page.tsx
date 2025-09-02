@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, ChangeEvent } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Card,
@@ -32,7 +32,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import type { Salesperson } from "@/lib/types";
 import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
-import { PlusCircle, User as UserIcon } from "lucide-react";
+import { PlusCircle } from "lucide-react";
 import { useAppContext } from "@/context/app-provider";
 import { useToast } from "@/hooks/use-toast";
 
