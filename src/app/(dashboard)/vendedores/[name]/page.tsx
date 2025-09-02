@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useParams } from "next/navigation";
 import {
   Card,
@@ -34,12 +35,14 @@ import {
 import { ClientFormDialog } from "@/components/client-form-dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useAppContext } from "@/context/app-provider";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 
 export default function VendedorDetailPage() {
   const params = useParams();
   const name = decodeURIComponent(params.name as string);
 
   const { salespeople, getClientsBySalesperson, updateClient, deleteClient } = useAppContext();
+  const [statusFilter, setStatusFilter] = useState<ClientStatus | "Todos">("Todos");
   
   const salesperson = salespeople.find((v) => v.name === name);
   const salespersonClients = getClientsBySalesperson(name);
@@ -102,6 +105,10 @@ export default function VendedorDetailPage() {
     }
   };
 
+  const filteredClients = statusFilter === "Todos" 
+    ? salespersonClients 
+    : salespersonClients.filter(client => client.status === statusFilter);
+
   return (
     <div className="flex-1 p-4 md:p-8 space-y-4">
        <div className="flex items-center gap-4">
@@ -151,6 +158,15 @@ export default function VendedorDetailPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
+           <Tabs value={statusFilter} onValueChange={(value) => setStatusFilter(value as ClientStatus | "Todos")} className="mb-4">
+              <TabsList>
+                <TabsTrigger value="Todos">Todos</TabsTrigger>
+                <TabsTrigger value="Negociando">Negociando</TabsTrigger>
+                <TabsTrigger value="Fechado">Fechado</TabsTrigger>
+                <TabsTrigger value="Desistiu">Desistiu</TabsTrigger>
+                <TabsTrigger value="Não respondeu">Não respondeu</TabsTrigger>
+              </TabsList>
+            </Tabs>
           <Table>
             <TableHeader>
               <TableRow>
@@ -161,7 +177,7 @@ export default function VendedorDetailPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {salespersonClients.map((client) => (
+              {filteredClients.map((client) => (
                 <TableRow key={client.id}>
                   <TableCell className="font-medium">{client.name}</TableCell>
                   <TableCell>{client.city}</TableCell>
