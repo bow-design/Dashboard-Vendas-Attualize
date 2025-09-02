@@ -30,13 +30,13 @@ export function StatsCards({ statusCounts }: StatsCardsProps) {
       title: "Desistiu",
       value: statusCounts["Desistiu"] || 0,
       icon: <XCircle className="h-5 w-5 text-muted-foreground" />,
-      change: "+1 este mês",
+      change: "0 este mês",
     },
     {
       title: "Não respondeu",
       value: statusCounts["Não respondeu"] || 0,
       icon: <WhatsappIcon className="h-5 w-5 text-muted-foreground" />,
-      change: "-3 este mês",
+      change: "+1 este mês",
     },
   ];
 
