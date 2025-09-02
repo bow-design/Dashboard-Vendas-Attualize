@@ -17,13 +17,11 @@ export default function DashboardLayout({
   const router = useRouter();
 
   useEffect(() => {
-    // Se o carregamento terminou e não há usuário, redireciona para o login.
     if (!loading && !user) {
       router.push("/login");
     }
   }, [user, loading, router]);
 
-  // Exibe o skeleton de carregamento apenas enquanto a autenticação está sendo verificada.
   if (loading) {
     return (
       <div className="flex h-screen w-full items-center justify-center space-x-4">
@@ -36,9 +34,6 @@ export default function DashboardLayout({
     );
   }
 
-  // Se o carregamento terminou E há um usuário, renderiza o layout e o conteúdo.
-  // Se não houver usuário, o useEffect já terá iniciado o redirecionamento, 
-  // mas precisamos de um retorno para evitar renderizar o children para um usuário nulo.
   if (user) {
     return (
       <AppProvider>
@@ -50,8 +45,6 @@ export default function DashboardLayout({
     );
   }
 
-  // Enquanto redireciona, podemos mostrar a mesma tela de carregamento
-  // ou simplesmente null para evitar um flash de conteúdo.
    return (
       <div className="flex h-screen w-full items-center justify-center space-x-4">
         <Skeleton className="h-12 w-12 rounded-full" />

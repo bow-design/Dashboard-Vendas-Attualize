@@ -49,8 +49,6 @@ export default function LoginPage() {
     }
   };
   
-  // Exibe a tela de carregamento enquanto a autenticação está sendo verificada
-  // ou se um usuário já existe (e o redirecionamento está em andamento).
   if (loading || (!loading && user)) {
     return (
        <div className="flex h-screen w-full items-center justify-center space-x-4">
@@ -63,7 +61,6 @@ export default function LoginPage() {
     );
   }
 
-  // Exibe a página de login apenas se o carregamento tiver terminado e não houver usuário.
   return (
     <div className="flex min-h-screen items-center justify-center bg-background">
       <Card className="mx-auto max-w-sm">

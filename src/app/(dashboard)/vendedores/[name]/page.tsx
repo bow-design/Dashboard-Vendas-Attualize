@@ -38,7 +38,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function VendedorDetailPage() {
   const params = useParams();
-  const name = decodeURIComponent(params.name as string);
+  const name = params ? decodeURIComponent(params.name as string) : "";
 
   const { salespeople, getClientsBySalesperson, updateClient, deleteClient, getNewClientsThisMonthBySalesperson } = useAppContext();
   const [statusFilter, setStatusFilter] = useState<ClientStatus | "Todos">("Todos");
@@ -85,7 +85,7 @@ export default function VendedorDetailPage() {
       title: "Desistiu",
       value: statusCounts["Desistiu"] || 0,
       icon: <XCircle className="h-5 w-5 text-muted-foreground" />,
-      change: `+${newClientsThisMonth.Desistiu || 0} este mês`,
+      change: `+${newClientsThisMonth.Desistiu || 0} este mês_`,
     },
     {
       title: "Não respondeu",
