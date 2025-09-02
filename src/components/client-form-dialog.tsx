@@ -60,8 +60,7 @@ export function ClientFormDialog({ open, onOpenChange, client, onClientAdded, on
       } else {
         setDate(new Date());
       }
-    }
-     if (!open) {
+    } else if (!open) {
       resetForm();
     }
   }, [client, open]);
