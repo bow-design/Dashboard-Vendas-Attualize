@@ -78,6 +78,7 @@ export default function VendedoresPage() {
   };
   
   const handleRowClick = (vendedor: Salesperson, e: React.MouseEvent<HTMLTableRowElement>) => {
+    // Evita o gatilho da linha ao clicar em botões ou links dentro dela
     if ((e.target as HTMLElement).closest('a, button')) {
       return;
     }
