@@ -40,54 +40,32 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const clientQuery = query(collection(db, "clients"), where("userId", "==", userId));
     const salespeopleQuery = query(collection(db, "salespeople"), where("userId", "==", userId));
     const configQuery = query(collection(db, "companyConfig"), where("userId", "==", userId));
+    
+    const clientUnsub = onSnapshot(clientQuery, (snapshot) => {
+      setClients(snapshot.docs.map(toClient));
+      setLoading(false); // Desativa o loading após a primeira carga de clientes
+    }, (error) => {
+      console.error("Client listener error:", error);
+      setLoading(false);
+    });
 
-    let clientUnsub: (() => void) | null = null;
-    let salespersonUnsub: (() => void) | null = null;
-    let configUnsub: (() => void) | null = null;
-
-    const setupListeners = async () => {
-        try {
-            const unsubscribes: (()=>void)[] = [];
-            
-            const clientPromise = new Promise<void>((resolve, reject) => {
-                unsubscribes.push(onSnapshot(clientQuery, 
-                    (snapshot) => { setClients(snapshot.docs.map(toClient)); resolve(); }, 
-                    (error) => { console.error("Client listener error:", error); reject(error); }
-                ));
-            });
-
-            const salespersonPromise = new Promise<void>((resolve, reject) => {
-                unsubscribes.push(onSnapshot(salespeopleQuery, 
-                    (snapshot) => { setSalespeople(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Salesperson))); resolve(); },
-                    (error) => { console.error("Salespeople listener error:", error); reject(error); }
-                ));
-            });
-            
-            unsubscribes.push(onSnapshot(configQuery, (snapshot) => {
-                setCompanyConfig(snapshot.docs.length > 0 ? { id: snapshot.docs[0].id, ...snapshot.docs[0].data() } as CompanyConfig : null);
-            }, (error) => {
-                console.error("Error with company config snapshot:", error);
-            }));
-
-            await Promise.all([clientPromise, salespersonPromise]);
-            
-            [clientUnsub, salespersonUnsub, configUnsub] = unsubscribes;
-
-        } catch (error) {
-            console.error("Failed to setup listeners:", error);
-        } finally {
-            setLoading(false);
-        }
-    }
-
-    setupListeners();
+    const salespersonUnsub = onSnapshot(salespeopleQuery, (snapshot) => {
+      setSalespeople(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Salesperson)));
+    }, (error) => {
+      console.error("Salespeople listener error:", error);
+    });
+    
+    const configUnsub = onSnapshot(configQuery, (snapshot) => {
+      setCompanyConfig(snapshot.docs.length > 0 ? { id: snapshot.docs[0].id, ...snapshot.docs[0].data() } as CompanyConfig : null);
+    }, (error) => {
+      console.error("Error with company config snapshot:", error);
+    });
 
     return () => {
-      clientUnsub?.();
-      salespersonUnsub?.();
-      configUnsub?.();
+      clientUnsub();
+      salespersonUnsub();
+      configUnsub();
     };
-
   }, [user]);
 
   const addClient = useCallback(async (clientData: Omit<Client, 'id' | 'userId' | 'date'> & { date?: Date }) => {
@@ -199,7 +177,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     
     clients.forEach(client => {
       if (client.status === 'Fechado') {
-        const date = client.date; // Já é um objeto Date
+        const date = client.date;
         const monthIndex = date.getMonth();
         if(newMonthlySales[monthIndex]) {
           newMonthlySales[monthIndex].total += client.value;
@@ -215,7 +193,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const currentYear = now.getFullYear();
     const counts: Record<ClientStatus, number> = { "Negociando": 0, "Fechado": 0, "Desistiu": 0, "Não respondeu": 0 };
     clients.forEach(client => {
-      const date = client.date; // Já é um objeto Date
+      const date = client.date;
       if(date.getFullYear() === currentYear && date.getMonth() === currentMonth) {
         if(counts[client.status] !== undefined) {
           counts[client.status]++;
