@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, ChangeEvent } from "react";
 import {
   Card,
   CardHeader,
@@ -27,34 +27,54 @@ import {
   DialogDescription,
   DialogFooter,
   DialogTrigger,
-  DialogClose,
 } from "@/components/ui/dialog";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { vendedores } from "@/lib/data";
 import type { Salesperson } from "@/lib/types";
 import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
 import Link from "next/link";
-import { PlusCircle } from "lucide-react";
+import { PlusCircle, User as UserIcon } from "lucide-react";
+import Image from "next/image";
 
 export default function VendedoresPage() {
   const [salespeople, setSalespeople] = useState<Salesperson[]>(vendedores);
   const [newSalespersonName, setNewSalespersonName] = useState("");
   const [newSalespersonWhatsapp, setNewSalespersonWhatsapp] = useState("");
+  const [newSalespersonAvatar, setNewSalespersonAvatar] = useState<string | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+
+  const handleAvatarChange = (e: ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setNewSalespersonAvatar(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   const handleAddSalesperson = () => {
     if (newSalespersonName.trim() && newSalespersonWhatsapp.trim()) {
       const newSalesperson: Salesperson = {
         name: newSalespersonName,
-        avatar: `https://i.pravatar.cc/40?u=${newSalespersonName}`,
+        avatar: newSalespersonAvatar || `https://i.pravatar.cc/40?u=${newSalespersonName}`,
         sales: 0,
         whatsapp: newSalespersonWhatsapp,
       };
       setSalespeople([...salespeople, newSalesperson]);
       setNewSalespersonName("");
       setNewSalespersonWhatsapp("");
-      setIsDialogOpen(false); // Close the dialog
+      setNewSalespersonAvatar(null);
+      setIsDialogOpen(false); 
     }
   };
+  
+  const resetForm = () => {
+    setNewSalespersonName("");
+    setNewSalespersonWhatsapp("");
+    setNewSalespersonAvatar(null);
+  }
 
   return (
     <div className="flex-1 p-4 md:p-8 space-y-4">
@@ -65,7 +85,12 @@ export default function VendedoresPage() {
             Gerencie sua equipe de vendas.
           </p>
         </div>
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <Dialog open={isDialogOpen} onOpenChange={(isOpen) => {
+            setIsDialogOpen(isOpen);
+            if (!isOpen) {
+                resetForm();
+            }
+        }}>
           <DialogTrigger asChild>
             <Button>
               <PlusCircle className="mr-2 h-4 w-4" />
@@ -80,6 +105,22 @@ export default function VendedoresPage() {
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-4 py-4">
+              <div className="flex flex-col items-center gap-4">
+                <Avatar className="h-24 w-24">
+                  {newSalespersonAvatar ? (
+                    <AvatarImage src={newSalespersonAvatar} alt="Avatar do Vendedor" />
+                  ) : (
+                     <UserIcon className="h-12 w-12 text-muted-foreground" />
+                  )}
+                  <AvatarFallback>
+                    {newSalespersonName
+                      .split(" ")
+                      .map((n) => n[0])
+                      .join("")}
+                  </AvatarFallback>
+                </Avatar>
+                <Input id="avatar" type="file" onChange={handleAvatarChange} className="text-sm" />
+              </div>
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label htmlFor="name" className="text-right">
                   Nome
@@ -131,7 +172,15 @@ export default function VendedoresPage() {
             <TableBody>
               {salespeople.map((vendedor) => (
                 <TableRow key={vendedor.name}>
-                  <TableCell className="font-medium">{vendedor.name}</TableCell>
+                    <TableCell className="font-medium">
+                        <div className="flex items-center gap-3">
+                            <Avatar className="h-9 w-9">
+                                <AvatarImage src={vendedor.avatar} alt={vendedor.name} />
+                                <AvatarFallback>{vendedor.name.split(" ").map((n) => n[0]).join("")}</AvatarFallback>
+                            </Avatar>
+                            {vendedor.name}
+                        </div>
+                    </TableCell>
                   <TableCell>{vendedor.whatsapp}</TableCell>
                   <TableCell className="text-right">
                     <Button variant="ghost" size="icon" asChild>
