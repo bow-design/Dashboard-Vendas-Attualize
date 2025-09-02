@@ -41,7 +41,7 @@ export default function VendedorDetailPage() {
   const params = useParams();
   const name = decodeURIComponent(params.name as string);
 
-  const { salespeople, getClientsBySalesperson, updateClient, deleteClient } = useAppContext();
+  const { salespeople, getClientsBySalesperson, updateClient, deleteClient, getNewClientsThisMonthBySalesperson } = useAppContext();
   const [statusFilter, setStatusFilter] = useState<ClientStatus | "Todos">("Todos");
   
   const salesperson = salespeople.find((v) => v.name === name);
@@ -66,27 +66,32 @@ export default function VendedorDetailPage() {
   };
 
   const statusCounts = getStatusCounts(salespersonClients);
+  const newClientsThisMonth = getNewClientsThisMonthBySalesperson(name);
 
   const stats = [
     {
       title: "Negociando",
       value: statusCounts["Negociando"] || 0,
       icon: <Handshake className="h-5 w-5 text-muted-foreground" />,
+      change: `+${newClientsThisMonth.Negociando || 0} este mês`,
     },
     {
       title: "Fechado",
       value: statusCounts["Fechado"] || 0,
       icon: <CheckCircle className="h-5 w-5 text-muted-foreground" />,
+      change: `+${newClientsThisMonth.Fechado || 0} este mês`,
     },
     {
       title: "Desistiu",
       value: statusCounts["Desistiu"] || 0,
       icon: <XCircle className="h-5 w-5 text-muted-foreground" />,
+      change: `+${newClientsThisMonth.Desistiu || 0} este mês`,
     },
     {
       title: "Não respondeu",
       value: statusCounts["Não respondeu"] || 0,
       icon: <WhatsappIcon className="h-5 w-5 text-muted-foreground" />,
+      change: `+${newClientsThisMonth["Não respondeu"] || 0} este mês`,
     },
   ];
 
@@ -145,6 +150,7 @@ export default function VendedorDetailPage() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">{stat.value}</div>
+              <p className="text-xs text-muted-foreground">{stat.change}</p>
             </CardContent>
           </Card>
         ))}

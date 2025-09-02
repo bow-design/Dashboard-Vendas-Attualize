@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, ReactNode, useEffect } from 'react';
+import { createContext, useContext, useState, ReactNode, useEffect, useCallback } from 'react';
 import { clients as initialClients, vendedores as initialVendedores, monthlySales as initialMonthlySales } from '@/lib/data';
 import type { Client, ClientStatus, MonthlySale, Salesperson } from '@/lib/types';
 
@@ -15,6 +15,7 @@ interface AppContextType {
   deleteClient: (clientId: number) => void;
   addSalesperson: (salesperson: Omit<Salesperson, 'sales'>) => void;
   getClientsBySalesperson: (salespersonName: string) => Client[];
+  getNewClientsThisMonthBySalesperson: (salespersonName: string) => Record<ClientStatus, number>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -120,6 +121,30 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return clients.filter(c => c.salesperson === salespersonName).sort((a, b) => b.id - a.id);
   };
 
+  const getNewClientsThisMonthBySalesperson = useCallback((salespersonName: string) => {
+    const now = new Date();
+    const currentMonth = now.getMonth();
+    const currentYear = now.getFullYear();
+
+    const counts: Record<ClientStatus, number> = {
+      "Negociando": 0,
+      "Fechado": 0,
+      "Desistiu": 0,
+      "Não respondeu": 0,
+    };
+
+    clients.forEach(client => {
+      if (client.salesperson === salespersonName) {
+        const clientMonth = client.date.getMonth();
+        const clientYear = client.date.getFullYear();
+        if(clientYear === currentYear && clientMonth === currentMonth) {
+          counts[client.status]++;
+        }
+      }
+    });
+    return counts;
+  }, [clients]);
+
   const value = {
     clients,
     salespeople,
@@ -131,6 +156,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     deleteClient,
     addSalesperson,
     getClientsBySalesperson,
+    getNewClientsThisMonthBySalesperson,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
