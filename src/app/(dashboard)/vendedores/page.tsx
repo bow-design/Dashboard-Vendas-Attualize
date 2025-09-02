@@ -48,14 +48,6 @@ export default function VendedoresPage() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingSalesperson, setEditingSalesperson] = useState<Salesperson | null>(null);
 
-  const handleRowClick = (vendedor: Salesperson, e: React.MouseEvent<HTMLTableRowElement>) => {
-    // Evita o gatilho da linha ao clicar em botões ou links dentro dela
-    if ((e.target as HTMLElement).closest('a, button')) {
-      return;
-    }
-    router.push(`/vendedores/${encodeURIComponent(vendedor.name)}`);
-  };
-
   const handleOpenAddForm = () => {
     setEditingSalesperson(null);
     setIsFormOpen(true);
@@ -68,6 +60,10 @@ export default function VendedoresPage() {
 
   const handleDelete = (salespersonId: string) => {
     deleteSalesperson(salespersonId);
+  }
+
+  const navigateToDashboard = (salespersonName: string) => {
+    router.push(`/vendedores/${encodeURIComponent(salespersonName)}`);
   }
 
   return (
@@ -99,16 +95,22 @@ export default function VendedoresPage() {
                 <TableRow>
                   <TableHead>Vendedor</TableHead>
                   <TableHead>WhatsApp</TableHead>
+                  <TableHead>Dashboard</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {salespeople.map((vendedor) => (
-                  <TableRow key={vendedor.id} onClick={(e) => handleRowClick(vendedor, e)} className="cursor-pointer hover:bg-muted/20">
+                  <TableRow key={vendedor.id} >
                       <TableCell className="font-medium">
                           {vendedor.name}
                       </TableCell>
                     <TableCell>{vendedor.whatsapp}</TableCell>
+                    <TableCell>
+                      <Button variant="default" size="sm" onClick={() => navigateToDashboard(vendedor.name)}>
+                        Acessar
+                      </Button>
+                    </TableCell>
                     <TableCell className="text-right">
                        <DropdownMenu>
                           <DropdownMenuTrigger asChild>
