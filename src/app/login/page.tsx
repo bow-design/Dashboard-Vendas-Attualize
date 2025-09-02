@@ -24,7 +24,6 @@ export default function LoginPage() {
   const { toast } = useToast();
 
   useEffect(() => {
-    // Se o usuário já estiver logado, redireciona para o dashboard
     if (!loading && user) {
       router.push('/');
     }
