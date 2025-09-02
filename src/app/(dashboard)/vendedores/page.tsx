@@ -41,37 +41,39 @@ export default function VendedoresPage() {
   const { salespeople, addSalesperson } = useAppContext();
   const { toast } = useToast();
   
+  const [isOpen, setIsOpen] = useState(false);
   const [newSalespersonName, setNewSalespersonName] = useState("");
   const [newSalespersonWhatsapp, setNewSalespersonWhatsapp] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleAddSalesperson = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (newSalespersonName.trim() && newSalespersonWhatsapp.trim() && !isSubmitting) {
-      setIsSubmitting(true);
-      try {
-        await addSalesperson({
-          name: newSalespersonName,
-          whatsapp: newSalespersonWhatsapp,
-        });
-        toast({
-          title: "Sucesso!",
-          description: "Novo vendedor adicionado.",
-        });
-        // A lógica para fechar o diálogo será gerenciada pelo próprio componente Dialog
-        setNewSalespersonName("");
-        setNewSalespersonWhatsapp("");
-      } catch (error) {
-        console.error("Erro ao adicionar vendedor:", error);
-        toast({
-          variant: "destructive",
-          title: "Erro ao adicionar vendedor",
-          description: "Não foi possível salvar os dados. Verifique suas regras do Firestore e tente novamente.",
-        });
-      } finally {
-        setIsSubmitting(false);
-        // O Dialog fechará automaticamente se o botão de submit estiver dentro de um DialogClose ou se for o comportamento padrão
-      }
+    if (!newSalespersonName.trim() || !newSalespersonWhatsapp.trim() || isSubmitting) {
+      return;
+    }
+    
+    setIsSubmitting(true);
+    try {
+      await addSalesperson({
+        name: newSalespersonName,
+        whatsapp: newSalespersonWhatsapp,
+      });
+      toast({
+        title: "Sucesso!",
+        description: "Novo vendedor adicionado.",
+      });
+      setNewSalespersonName("");
+      setNewSalespersonWhatsapp("");
+      setIsOpen(false);
+    } catch (error) {
+      console.error("Erro ao adicionar vendedor:", error);
+      toast({
+        variant: "destructive",
+        title: "Erro ao adicionar vendedor",
+        description: "Não foi possível salvar os dados. Verifique suas regras do Firestore e tente novamente.",
+      });
+    } finally {
+      setIsSubmitting(false);
     }
   };
   
@@ -91,7 +93,7 @@ export default function VendedoresPage() {
             Gerencie sua equipe de vendas.
           </p>
         </div>
-        <Dialog>
+        <Dialog open={isOpen} onOpenChange={setIsOpen}>
           <DialogTrigger asChild>
             <Button>
               <PlusCircle className="mr-2 h-4 w-4" />
