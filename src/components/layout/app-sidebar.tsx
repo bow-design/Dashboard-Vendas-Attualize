@@ -25,8 +25,8 @@ export function AppSidebar() {
       <SidebarHeader className="h-auto justify-center items-center group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:p-2">
         <div className="flex items-center justify-center w-full p-4 group-data-[collapsible=icon]:hidden">
           <div className="flex flex-col items-center select-none">
-              <h1 className="text-2xl font-bold text-white uppercase">
-                A<span className="text-primary">TT</span>UALIZE
+              <h1 className="text-2xl font-bold text-white">
+                Attualize
               </h1>
               <p className="text-xs font-thin tracking-[0.2em] text-primary uppercase">
                 Esquadrias
@@ -36,7 +36,7 @@ export function AppSidebar() {
          <div className="hidden items-center justify-center w-full p-2 group-data-[collapsible=icon]:flex">
             <div className="flex flex-col items-center select-none">
               <h1 className="text-xl font-bold text-white uppercase">
-                A<span className="text-primary">TT</span>
+                Att
               </h1>
             </div>
         </div>
