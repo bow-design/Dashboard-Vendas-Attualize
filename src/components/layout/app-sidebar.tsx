@@ -25,7 +25,7 @@ export function AppSidebar() {
       <SidebarHeader className="h-auto justify-center items-center group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:p-2">
         <div className="flex items-center justify-center w-full p-4 group-data-[collapsible=icon]:hidden">
           <div className="flex flex-col items-center select-none">
-              <h1 className="text-2xl font-bold text-white">
+              <h1 className="text-3xl font-bold text-white">
                 Attualize
               </h1>
               <p className="text-xs font-thin tracking-[0.2em] text-primary uppercase">
