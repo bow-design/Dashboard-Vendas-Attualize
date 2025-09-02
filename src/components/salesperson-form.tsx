@@ -54,7 +54,6 @@ export function SalespersonForm({
     try {
       await onSave({ name, whatsapp });
     } catch (error) {
-      // Erro já é tratado na página, mas podemos logar aqui se necessário
       console.error("Falha ao salvar no formulário:", error);
     } finally {
        setIsSubmitting(false);
