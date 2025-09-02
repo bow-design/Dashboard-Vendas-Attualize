@@ -25,17 +25,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = async ({ email, password }: LoginCredentials) => {
     try {
       await signInWithEmailAndPassword(auth, email, password);
-      // O redirecionamento será tratado pelo layout
     } catch (error) {
       console.error("Erro ao fazer login:", error);
       throw error;
     }
   };
-
-  const signup = async () => {
-    // Signup functionality removed as requested
-  };
-
 
   const logout = async () => {
     try {
@@ -51,7 +45,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loading,
     login,
     logout,
-    signup,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

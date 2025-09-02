@@ -1,16 +1,17 @@
-
 "use client";
 
 import { createContext, useContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
 import type { Client, ClientStatus, MonthlySale, Salesperson, CompanyConfig, AppContextType } from '@/lib/types';
-import { db, auth } from '@/lib/firebase';
-import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, Timestamp, query, where, DocumentData, QuerySnapshot } from 'firebase/firestore';
+import { db, auth, storage } from '@/lib/firebase';
+import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, Timestamp, query, where } from 'firebase/firestore';
+import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { useAuth } from './auth-provider';
+import { monthlySales as initialMonthlySalesData } from '@/lib/data';
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
-const toClient = (doc: DocumentData): Client => {
-  const data = doc.data();
+const toClient = (doc: FirebaseFirestore.DocumentSnapshot): Client => {
+  const data = doc.data()!;
   return {
     id: doc.id,
     ...data,
@@ -26,7 +27,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+      setLoading(false);
+      setClients([]);
+      setSalespeople([]);
+      setCompanyConfig(null);
+      return;
+    }
 
     setLoading(true);
     const userId = user.uid;
@@ -37,38 +44,45 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     const unsubs: (() => void)[] = [];
 
-    const clientUnsub = onSnapshot(clientQuery, (snapshot) => {
-      setClients(snapshot.docs.map(toClient));
-    }, (error) => {
-      console.error("Client listener error:", error);
-    });
-    unsubs.push(clientUnsub);
+    const setupListeners = async () => {
+        const clientPromise = new Promise<void>((resolve) => {
+            const clientUnsub = onSnapshot(clientQuery, (snapshot) => {
+                setClients(snapshot.docs.map(toClient));
+                resolve();
+            }, (error) => {
+                console.error("Client listener error:", error);
+                resolve(); 
+            });
+            unsubs.push(clientUnsub);
+        });
 
-    const salespersonUnsub = onSnapshot(salespeopleQuery, (snapshot) => {
-      setSalespeople(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Salesperson)));
-    }, (error) => {
-      console.error("Salespeople listener error:", error);
-    });
-    unsubs.push(salespersonUnsub);
-    
-    const configUnsub = onSnapshot(configQuery, (snapshot) => {
-      setCompanyConfig(snapshot.docs.length > 0 ? { id: snapshot.docs[0].id, ...snapshot.docs[0].data() } as CompanyConfig : null);
-    }, (error) => {
-      console.error("Error with company config snapshot:", error);
-    });
-    unsubs.push(configUnsub);
+        const salespersonPromise = new Promise<void>((resolve) => {
+            const salespersonUnsub = onSnapshot(salespeopleQuery, (snapshot) => {
+                setSalespeople(snapshot.docs.map(d => ({ id: d.id, ...d.data() } as Salesperson)));
+                resolve();
+            }, (error) => {
+                console.error("Salespeople listener error:", error);
+                resolve();
+            });
+            unsubs.push(salespersonUnsub);
+        });
+        
+        const configPromise = new Promise<void>((resolve) => {
+            const configUnsub = onSnapshot(configQuery, (snapshot) => {
+                setCompanyConfig(snapshot.docs.length > 0 ? { id: snapshot.docs[0].id, ...snapshot.docs[0].data() } as CompanyConfig : null);
+                resolve();
+            }, (error) => {
+                console.error("Error with company config snapshot:", error);
+                resolve();
+            });
+            unsubs.push(configUnsub);
+        });
 
-    // Consider loading finished once we have set up the listeners
-    Promise.all([
-      new Promise(resolve => onSnapshot(clientQuery, resolve)),
-      new Promise(resolve => onSnapshot(salespeopleQuery, resolve))
-    ]).then(() => {
+        await Promise.all([clientPromise, salespersonPromise, configPromise]);
         setLoading(false);
-    }).catch(error => {
-        console.error("Error waiting for initial data snapshots:", error);
-        setLoading(false);
-    });
+    };
 
+    setupListeners();
 
     return () => {
       unsubs.forEach(unsub => unsub());
@@ -99,7 +113,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
      
      const dateToUpdate = clientData.date instanceof Timestamp 
         ? clientData.date 
-        : Timestamp.fromDate(clientData.date || new Date());
+        : Timestamp.fromDate(new Date(clientData.date));
      
      await updateDoc(docRef, { ...clientData, date: dateToUpdate, userId: currentUser.uid });
   }, []);
@@ -133,6 +147,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await updateDoc(docRef, { 
         name: salesperson.name,
         whatsapp: salesperson.whatsapp,
+        userId: currentUser.uid,
     });
   }, []);
 
@@ -144,10 +159,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const updateCompanyLogo = useCallback(async (logoFile: File) => {
     const currentUser = auth.currentUser;
-    if (!currentUser || !companyConfig) throw new Error("Usuário ou configuração da empresa não encontrados.");
-    
-    const { ref, uploadBytes, getDownloadURL } = await import("firebase/storage");
-    const { storage } = await import("@/lib/firebase");
+    if (!currentUser) throw new Error("Usuário não autenticado.");
+    if (!companyConfig) throw new Error("Configuração da empresa não encontrada.");
     
     const storageRef = ref(storage, `logos/${currentUser.uid}/${logoFile.name}`);
     const snapshot = await uploadBytes(storageRef, logoFile);
@@ -177,12 +190,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [salespeopleWithSales]);
   
   const monthlySales = useMemo(() => {
-    const { monthlySales: initialMonthlySales } = require('@/lib/data');
-    const newMonthlySales: MonthlySale[] = JSON.parse(JSON.stringify(initialMonthlySales));
+    const newMonthlySales: MonthlySale[] = JSON.parse(JSON.stringify(initialMonthlySalesData));
     
     clients.forEach(client => {
       if (client.status === 'Fechado') {
-        const date = client.date;
+        const date = new Date(client.date);
         const monthIndex = date.getMonth();
         if(newMonthlySales[monthIndex]) {
           newMonthlySales[monthIndex].total += client.value;
@@ -198,7 +210,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const currentYear = now.getFullYear();
     const counts: Record<ClientStatus, number> = { "Negociando": 0, "Fechado": 0, "Desistiu": 0, "Não respondeu": 0 };
     clients.forEach(client => {
-      const date = client.date;
+      const date = new Date(client.date);
       if(date.getFullYear() === currentYear && date.getMonth() === currentMonth) {
         if(counts[client.status] !== undefined) {
           counts[client.status]++;
@@ -210,7 +222,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const getClientsBySalesperson = useCallback((salespersonName: string) => {
     return clients.filter(c => c.salesperson === salespersonName).sort((a, b) => {
-      return b.date.getTime() - a.date.getTime();
+      return new Date(b.date).getTime() - new Date(a.date).getTime();
     });
   }, [clients]);
 
@@ -222,7 +234,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     clients.forEach(client => {
       if (client.salesperson === salespersonName) {
-        const date = client.date;
+        const date = new Date(client.date);
         if(date.getFullYear() === currentYear && date.getMonth() === currentMonth) {
           if(counts[client.status] !== undefined) {
             counts[client.status]++;
@@ -233,7 +245,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return counts;
   }, [clients]);
 
-  const value = useMemo(() => ({
+  const value: AppContextType = useMemo(() => ({
     clients,
     salespeople: salespeopleWithSales,
     topSalespeople,

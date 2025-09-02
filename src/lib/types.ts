@@ -46,7 +46,6 @@ export interface AuthContextType {
   loading: boolean;
   login: (credentials: LoginCredentials) => Promise<void>;
   logout: () => Promise<void>;
-  signup: (credentials: LoginCredentials) => Promise<void>;
 }
 
 export interface AppContextType {
