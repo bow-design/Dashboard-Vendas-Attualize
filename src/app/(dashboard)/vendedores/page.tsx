@@ -86,6 +86,13 @@ export default function VendedoresPage() {
     router.push(`/vendedores/${encodeURIComponent(vendedor.name)}`);
   };
 
+  const handleOpenChange = (open: boolean) => {
+    setIsDialogOpen(open);
+    if (!open) {
+      resetForm();
+    }
+  };
+
   return (
     <div className="flex-1 p-4 md:p-8 space-y-4">
       <div className="flex justify-between items-center">
@@ -95,12 +102,7 @@ export default function VendedoresPage() {
             Gerencie sua equipe de vendas.
           </p>
         </div>
-        <Dialog open={isDialogOpen} onOpenChange={(isOpen) => {
-            setIsDialogOpen(isOpen);
-            if (!isOpen) {
-                resetForm();
-            }
-        }}>
+        <Dialog open={isDialogOpen} onOpenChange={handleOpenChange}>
           <DialogTrigger asChild>
             <Button>
               <PlusCircle className="mr-2 h-4 w-4" />
