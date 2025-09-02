@@ -155,7 +155,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         dateToUpdate = Timestamp.fromDate(clientData.date || new Date());
      }
      
-     await updateDoc(docRef, { ...clientData, date: dateToUpdate, userId: user.uid });
+     await updateDoc(docRef, { ...clientData, date: dateToUpdate });
   }, [user]);
 
   const deleteClient = useCallback(async (clientId: string) => {
