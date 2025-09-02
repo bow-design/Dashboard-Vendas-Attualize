@@ -94,12 +94,9 @@ export function AppSidebar() {
         </SidebarMenu>
       </SidebarContent>
       <SidebarFooter className="p-2 flex flex-col gap-2">
-          <div className="flex items-center gap-2 p-2 rounded-lg hover:bg-muted">
-            <div className="w-10 h-10 rounded-full bg-muted overflow-hidden">
-                <Image src="https://picsum.photos/100/100" width={40} height={40} alt="User Avatar" data-ai-hint="user avatar" />
-            </div>
+          <div className="p-2 rounded-lg group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:text-center">
             <div className="group-data-[collapsible=icon]:hidden">
-                <p className="font-semibold text-sm">{user?.email}</p>
+                <p className="font-semibold text-sm truncate">{user?.email}</p>
                 <p className="text-xs text-muted-foreground">Usuário</p>
             </div>
           </div>
