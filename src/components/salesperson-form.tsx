@@ -53,8 +53,10 @@ export function SalespersonForm({
     setIsSubmitting(true);
     try {
       await onSave({ name, whatsapp });
+      onOpenChange(false);
     } catch (error) {
       console.error("Falha ao salvar no formulário:", error);
+      // O toast de erro será mostrado na página pai, que tem o contexto do toast.
     } finally {
        setIsSubmitting(false);
     }
