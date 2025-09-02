@@ -23,7 +23,7 @@ export default function DashboardLayout({
     }
   }, [user, loading, router]);
 
-  // Exibe a tela de carregamento enquanto a autenticação está sendo verificada.
+  // Exibe a tela de carregamento apenas enquanto a autenticação está sendo verificada.
   if (loading) {
     return (
       <div className="flex h-screen w-full items-center justify-center space-x-4">
@@ -49,5 +49,6 @@ export default function DashboardLayout({
   }
 
   // Se não estiver carregando e não houver usuário, retorna null enquanto o redirecionamento acontece.
+  // O useEffect acima já terá iniciado o redirecionamento.
   return null;
 }

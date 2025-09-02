@@ -12,7 +12,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/auth-provider";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
 
@@ -49,9 +48,9 @@ export default function LoginPage() {
     }
   };
   
-  // Não renderiza nada se o usuário já estiver logado para evitar piscar a tela de login
+  // Exibe a página de login apenas se o carregamento tiver terminado e não houver usuário
   if (loading || user) {
-    return null;
+    return null; // ou um spinner de carregamento
   }
 
 
