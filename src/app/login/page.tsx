@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/auth-provider";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -38,7 +39,7 @@ export default function LoginPage() {
         title: "Login bem-sucedido!",
         description: "Você será redirecionado para o dashboard.",
       });
-      router.push('/');
+      // O redirecionamento após o login será tratado pelo useEffect acima.
     } catch (error) {
        toast({
         variant: "destructive",
@@ -48,12 +49,21 @@ export default function LoginPage() {
     }
   };
   
-  // Exibe a página de login apenas se o carregamento tiver terminado e não houver usuário
+  // Não renderiza nada enquanto verifica o estado (loading) ou se já existe um usuário (redirecionando).
+  // Isso evita um "flash" da tela de login para usuários já autenticados.
   if (loading || user) {
-    return null; // ou um spinner de carregamento
+    return (
+       <div className="flex h-screen w-full items-center justify-center space-x-4">
+        <Skeleton className="h-12 w-12 rounded-full" />
+        <div className="space-y-2">
+          <Skeleton className="h-4 w-[250px]" />
+          <Skeleton className="h-4 w-[200px]" />
+        </div>
+      </div>
+    );
   }
 
-
+  // Exibe a página de login apenas se o carregamento tiver terminado e não houver usuário.
   return (
     <div className="flex min-h-screen items-center justify-center bg-background">
       <Card className="mx-auto max-w-sm">

@@ -23,8 +23,10 @@ export default function DashboardLayout({
     }
   }, [user, loading, router]);
 
-  // Exibe a tela de carregamento apenas enquanto a autenticação está sendo verificada.
-  if (loading) {
+  // Mostra o esqueleto de carregamento APENAS enquanto a verificação está acontecendo.
+  // Se o usuário não estiver logado, o useEffect acima irá redirecionar,
+  // e continuaremos a exibir o esqueleto para evitar a tela preta.
+  if (loading || !user) {
     return (
       <div className="flex h-screen w-full items-center justify-center space-x-4">
         <Skeleton className="h-12 w-12 rounded-full" />
@@ -36,19 +38,13 @@ export default function DashboardLayout({
     );
   }
 
-  // Se houver um usuário, renderiza o layout do dashboard e o conteúdo.
-  if (user) {
-    return (
-      <AppProvider>
-        <SidebarProvider>
-          <AppSidebar />
-          <SidebarInset>{children}</SidebarInset>
-        </SidebarProvider>
-      </AppProvider>
-    );
-  }
-
-  // Se não estiver carregando e não houver usuário, retorna null enquanto o redirecionamento acontece.
-  // O useEffect acima já terá iniciado o redirecionamento.
-  return null;
+  // Se o carregamento terminou E há um usuário, renderiza o layout e o conteúdo.
+  return (
+    <AppProvider>
+      <SidebarProvider>
+        <AppSidebar />
+        <SidebarInset>{children}</SidebarInset>
+      </SidebarProvider>
+    </AppProvider>
+  );
 }
