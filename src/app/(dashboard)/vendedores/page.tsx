@@ -35,7 +35,7 @@ import { SalespersonForm } from "@/components/salesperson-form";
 
 export default function VendedoresPage() {
   const router = useRouter();
-  const { salespeople } = useAppContext();
+  const { salespeople, addSalesperson } = useAppContext();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   
   const handleRowClick = (vendedor: Salesperson, e: React.MouseEvent<HTMLTableRowElement>) => {
@@ -69,7 +69,10 @@ export default function VendedoresPage() {
                 Preencha os dados para cadastrar um novo vendedor.
               </DialogDescription>
             </DialogHeader>
-            <SalespersonForm onFinished={() => setIsDialogOpen(false)} />
+            <SalespersonForm
+              addSalesperson={addSalesperson}
+              onFinished={() => setIsDialogOpen(false)}
+            />
           </DialogContent>
         </Dialog>
       </div>

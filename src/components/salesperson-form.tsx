@@ -5,15 +5,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DialogFooter } from "@/components/ui/dialog";
-import { useAppContext } from "@/context/app-provider";
 import { useToast } from "@/hooks/use-toast";
+import type { Salesperson } from "@/lib/types";
 
 interface SalespersonFormProps {
   onFinished: () => void;
+  addSalesperson: (salesperson: Omit<Salesperson, 'sales' | 'id' | 'userId' | 'avatar'>) => Promise<void>;
 }
 
-export function SalespersonForm({ onFinished }: SalespersonFormProps) {
-  const { addSalesperson } = useAppContext();
+export function SalespersonForm({ onFinished, addSalesperson }: SalespersonFormProps) {
   const { toast } = useToast();
 
   const [name, setName] = useState("");
@@ -44,7 +44,7 @@ export function SalespersonForm({ onFinished }: SalespersonFormProps) {
       toast({
         variant: "destructive",
         title: "Erro ao adicionar vendedor",
-        description: "Não foi possível salvar os dados. Verifique suas regras do Firestore e tente novamente.",
+        description: "Não foi possível salvar os dados. Tente novamente.",
       });
     } finally {
       setIsSubmitting(false);
