@@ -18,7 +18,7 @@ function ProtectedLayout({ children }: { children: React.ReactNode }) {
     }
   }, [user, loading, router]);
 
-  if (loading || !user) {
+  if (loading) {
     return (
       <div className="flex h-screen w-full items-center justify-center space-x-4">
         <Skeleton className="h-12 w-12 rounded-full" />
@@ -28,6 +28,10 @@ function ProtectedLayout({ children }: { children: React.ReactNode }) {
         </div>
       </div>
     );
+  }
+
+  if (!user) {
+    return null; // ou um esqueleto de carregamento, mas o useEffect já irá redirecionar
   }
 
   return (
