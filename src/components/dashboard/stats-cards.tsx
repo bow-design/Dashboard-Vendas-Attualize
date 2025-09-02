@@ -4,7 +4,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Handshake, CheckCircle, XCircle, PhoneOff } from "lucide-react";
+import { Handshake, CheckCircle, XCircle } from "lucide-react";
+import { WhatsappIcon } from "../icons/whatsapp-icon";
 
 export function StatsCards() {
   const stats = [
@@ -30,7 +31,7 @@ export function StatsCards() {
       title: "Não respondeu",
       value: "57",
       change: "+5 desde ontem",
-      icon: <PhoneOff className="h-5 w-5 text-muted-foreground" />,
+      icon: <WhatsappIcon className="h-5 w-5 text-muted-foreground" />,
     },
   ];
 

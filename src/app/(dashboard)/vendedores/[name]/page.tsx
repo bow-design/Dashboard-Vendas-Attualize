@@ -20,10 +20,11 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { clients, vendedores } from "@/lib/data";
 import type { Salesperson, Client, ClientStatus } from "@/lib/types";
-import { Handshake, CheckCircle, XCircle, PhoneOff } from "lucide-react";
+import { Handshake, CheckCircle, XCircle } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
+import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
 
 export default function VendedorDetailPage() {
   const params = useParams();
@@ -71,7 +72,7 @@ export default function VendedorDetailPage() {
     {
       title: "Não respondeu",
       value: statusCounts["Não respondeu"] || 0,
-      icon: <PhoneOff className="h-5 w-5 text-muted-foreground" />,
+      icon: <WhatsappIcon className="h-5 w-5 text-muted-foreground" />,
     },
   ];
 

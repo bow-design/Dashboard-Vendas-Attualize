@@ -193,9 +193,9 @@ export default function VendedoresPage() {
                   <TableCell>{vendedor.whatsapp}</TableCell>
                   <TableCell className="text-right">
                     <Button variant="ghost" size="icon" asChild>
-                      <Link href={`https://wa.me/${vendedor.whatsapp}`} target="_blank">
+                      <a href={`https://wa.me/${vendedor.whatsapp}`} target="_blank" rel="noopener noreferrer">
                         <WhatsappIcon className="h-4 w-4 text-green-500" />
-                      </Link>
+                      </a>
                     </Button>
                   </TableCell>
                 </TableRow>

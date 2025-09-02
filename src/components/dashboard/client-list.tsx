@@ -66,9 +66,9 @@ export function ClientList() {
                       {client.salesperson}
                       {whatsapp && (
                         <Button variant="ghost" size="icon" className="h-7 w-7" asChild>
-                           <Link href={`https://wa.me/${whatsapp}`} target="_blank">
+                           <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer">
                             <WhatsappIcon className="h-4 w-4 text-green-500" />
-                           </Link>
+                           </a>
                         </Button>
                       )}
                     </div>
