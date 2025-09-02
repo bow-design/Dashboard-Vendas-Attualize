@@ -175,14 +175,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const addSalesperson = async (salesperson: Omit<Salesperson, 'sales'| 'id' | 'userId' | 'avatar'>) => {
     if (!user) return;
-    const avatarUrl = `https://i.pravatar.cc/150?u=${salesperson.name.replace(/\s/g, '')}`;
+    
+    const newSalespersonData = {
+      name: salesperson.name,
+      whatsapp: salesperson.whatsapp,
+      sales: 0,
+      userId: user.uid,
+      avatar: `https://i.pravatar.cc/150?u=${salesperson.name.replace(/\s/g, '')}`
+    };
 
-    await addDoc(collection(db, 'salespeople'), { 
-        ...salesperson, 
-        sales: 0, 
-        userId: user.uid,
-        avatar: avatarUrl
-    });
+    await addDoc(collection(db, 'salespeople'), newSalespersonData);
   };
 
    const updateCompanyLogo = async (logoFile: File) => {
