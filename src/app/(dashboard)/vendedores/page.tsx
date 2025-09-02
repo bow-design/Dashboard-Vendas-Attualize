@@ -39,11 +39,11 @@ import {
 } from "@/components/ui/alert-dialog";
 import type { Salesperson } from "@/lib/types";
 import { PlusCircle, MoreHorizontal } from "lucide-react";
-import { useAppContext } from "@/context/app-provider";
+import { AppProvider, useAppContext } from "@/context/app-provider";
 import { SalespersonForm } from "@/components/salesperson-form";
 import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
 
-export default function VendedoresPage() {
+function VendedoresPageContent() {
   const router = useRouter();
   const { salespeople, addSalesperson, updateSalesperson, deleteSalesperson } = useAppContext();
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -172,4 +172,12 @@ export default function VendedoresPage() {
       />
     </>
   );
+}
+
+export default function VendedoresPage() {
+  return (
+    <AppProvider>
+      <VendedoresPageContent />
+    </AppProvider>
+  )
 }

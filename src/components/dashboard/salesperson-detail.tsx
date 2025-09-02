@@ -165,7 +165,7 @@ export function SalespersonDetail({ name: encodedName }: SalespersonDetailProps)
           <CardContent>
             <Tabs value={statusFilter} onValueChange={(value) => setStatusFilter(value as ClientStatus | "Todos")} className="mb-4">
                 <TabsList>
-                  <TabsTrigger value="Todos">Todos</TabsTrigger>
+                  <TabsTrigger value="Todos">Todos</TabsTrigger>                  
                   <TabsTrigger value="Negociando">Negociando</TabsTrigger>
                   <TabsTrigger value="Fechado">Fechado</TabsTrigger>
                   <TabsTrigger value="Desistiu">Desistiu</TabsTrigger>
