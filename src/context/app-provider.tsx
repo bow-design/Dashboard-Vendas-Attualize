@@ -26,13 +26,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!user) {
-      setLoading(false);
-      setClients([]);
-      setSalespeople([]);
-      setCompanyConfig(null);
-      return;
-    }
+    if (!user) return;
 
     setLoading(true);
     const userId = user.uid;
@@ -40,31 +34,44 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const clientQuery = query(collection(db, "clients"), where("userId", "==", userId));
     const salespeopleQuery = query(collection(db, "salespeople"), where("userId", "==", userId));
     const configQuery = query(collection(db, "companyConfig"), where("userId", "==", userId));
-    
+
+    const unsubs: (() => void)[] = [];
+
     const clientUnsub = onSnapshot(clientQuery, (snapshot) => {
       setClients(snapshot.docs.map(toClient));
-      setLoading(false); // Desativa o loading após a primeira carga de clientes
     }, (error) => {
       console.error("Client listener error:", error);
-      setLoading(false);
     });
+    unsubs.push(clientUnsub);
 
     const salespersonUnsub = onSnapshot(salespeopleQuery, (snapshot) => {
       setSalespeople(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Salesperson)));
     }, (error) => {
       console.error("Salespeople listener error:", error);
     });
+    unsubs.push(salespersonUnsub);
     
     const configUnsub = onSnapshot(configQuery, (snapshot) => {
       setCompanyConfig(snapshot.docs.length > 0 ? { id: snapshot.docs[0].id, ...snapshot.docs[0].data() } as CompanyConfig : null);
     }, (error) => {
       console.error("Error with company config snapshot:", error);
     });
+    unsubs.push(configUnsub);
+
+    // Consider loading finished once we have set up the listeners
+    Promise.all([
+      new Promise(resolve => onSnapshot(clientQuery, resolve)),
+      new Promise(resolve => onSnapshot(salespeopleQuery, resolve))
+    ]).then(() => {
+        setLoading(false);
+    }).catch(error => {
+        console.error("Error waiting for initial data snapshots:", error);
+        setLoading(false);
+    });
+
 
     return () => {
-      clientUnsub();
-      salespersonUnsub();
-      configUnsub();
+      unsubs.forEach(unsub => unsub());
     };
   }, [user]);
 
@@ -121,15 +128,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const updateSalesperson = useCallback(async (salesperson: Pick<Salesperson, 'id' | 'name' | 'whatsapp'>) => {
     const currentUser = auth.currentUser;
     if (!currentUser) throw new Error("Usuário não autenticado para atualizar vendedor.");
-    const { id, ...salespersonData } = salesperson;
-    const docRef = doc(db, 'salespeople', id);
-    const existingData = salespeople.find(s => s.id === id);
+    
+    const docRef = doc(db, 'salespeople', salesperson.id);
     await updateDoc(docRef, { 
-        ...existingData,
-        ...salespersonData, 
-        userId: currentUser.uid 
+        name: salesperson.name,
+        whatsapp: salesperson.whatsapp,
     });
-  }, [salespeople]);
+  }, []);
 
   const deleteSalesperson = useCallback(async (salespersonId: string) => {
     const currentUser = auth.currentUser;

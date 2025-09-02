@@ -8,6 +8,17 @@ import { useEffect } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AppProvider } from "@/context/app-provider";
 
+function DashboardContent({ children }: { children: React.ReactNode }) {
+  return (
+    <AppProvider>
+      <SidebarProvider>
+        <AppSidebar />
+        <SidebarInset>{children}</SidebarInset>
+      </SidebarProvider>
+    </AppProvider>
+  );
+}
+
 export default function DashboardLayout({
   children,
 }: {
@@ -34,12 +45,5 @@ export default function DashboardLayout({
     );
   }
 
-  return (
-    <AppProvider>
-      <SidebarProvider>
-        <AppSidebar />
-        <SidebarInset>{children}</SidebarInset>
-      </SidebarProvider>
-    </AppProvider>
-  );
+  return <DashboardContent>{children}</DashboardContent>;
 }
