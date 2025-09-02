@@ -43,8 +43,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const unsubscribeClients = onSnapshot(clientsQuery, (snapshot) => {
       const clientsData = snapshot.docs.map(toClient);
       setClients(clientsData);
-      // We set loading to false here, as it's the primary data source
-      setLoading(false);
+      setLoading(false); // Set loading to false after initial fetch
     }, (error) => {
       console.error("Error fetching clients:", error);
       setLoading(false);
@@ -66,13 +65,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
     });
 
-    // Failsafe in case there's no data and onSnapshot doesn't fire for clients
-    const timer = setTimeout(() => {
-      setLoading(false);
-    }, 5000); 
-
     return () => {
-      clearTimeout(timer);
       unsubscribeClients();
       unsubscribeSalespeople();
       unsubscribeCompanyConfig();
@@ -132,7 +125,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const clientData = {
       ...client,
       date: Timestamp.fromDate(client.date || new Date()),
-      userId: user.uid, // Explicitly add userId here
+      userId: user.uid,
     };
     await addDoc(collection(db, 'clients'), clientData);
   }, [user]);
@@ -165,7 +158,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       name: salesperson.name,
       whatsapp: salesperson.whatsapp,
       sales: 0,
-      userId: user.uid, // Explicitly add userId here
+      userId: user.uid,
     };
 
     await addDoc(collection(db, 'salespeople'), newSalespersonData);
