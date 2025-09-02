@@ -82,7 +82,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
   }, [user]);
 
-  const addClient = useCallback(async (clientData: Omit<Client, 'id' | 'userId' | 'date'> & { date?: Date }) => {
+  const addClient = async (clientData: Omit<Client, 'id' | 'userId' | 'date'> & { date?: Date }) => {
     const currentUser = auth.currentUser;
     if (!currentUser) throw new Error("Usuário não autenticado para adicionar cliente.");
     
@@ -96,9 +96,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       userId: currentUser.uid,
     };
     await addDoc(collection(db, 'clients'), fullClientData);
-  }, [auth, user]);
+  };
 
-  const updateClient = useCallback(async (updatedClient: Client) => {
+  const updateClient = async (updatedClient: Client) => {
      const currentUser = auth.currentUser;
      if (!currentUser) throw new Error("Usuário não autenticado para atualizar cliente.");
      const { id, ...clientData } = updatedClient;
@@ -109,15 +109,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
         : Timestamp.fromDate(new Date(clientData.date));
      
      await updateDoc(docRef, { ...clientData, date: dateToUpdate, userId: currentUser.uid });
-  }, [auth, user]);
+  };
 
-  const deleteClient = useCallback(async (clientId: string) => {
+  const deleteClient = async (clientId: string) => {
     const currentUser = auth.currentUser;
     if (!currentUser) throw new Error("Usuário não autenticado para deletar cliente.");
     await deleteDoc(doc(db, 'clients', clientId));
-  }, [auth, user]);
+  };
 
-  const addSalesperson = useCallback(async (salespersonData: Omit<Salesperson, 'id' | 'userId' | 'sales' | 'avatar'>) => {
+  const addSalesperson = async (salespersonData: Omit<Salesperson, 'id' | 'userId' | 'sales' | 'avatar'>) => {
     const currentUser = auth.currentUser;
     if (!currentUser) throw new Error("Usuário não autenticado para adicionar vendedor.");
     
@@ -130,9 +130,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
 
     await addDoc(collection(db, 'salespeople'), newSalespersonData);
-  }, [auth, user]);
+  };
   
-  const updateSalesperson = useCallback(async (salesperson: Pick<Salesperson, 'id' | 'name' | 'whatsapp'>) => {
+  const updateSalesperson = async (salesperson: Pick<Salesperson, 'id' | 'name' | 'whatsapp'>) => {
     const currentUser = auth.currentUser;
     if (!currentUser) throw new Error("Usuário não autenticado para atualizar vendedor.");
     
@@ -142,21 +142,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
         whatsapp: salesperson.whatsapp,
         userId: currentUser.uid,
     });
-  }, [auth, user]);
+  };
 
-  const deleteSalesperson = useCallback(async (salespersonId: string) => {
+  const deleteSalesperson = async (salespersonId: string) => {
     const currentUser = auth.currentUser;
     if (!currentUser) throw new Error("Usuário não autenticado para excluir vendedor.");
     await deleteDoc(doc(db, 'salespeople', salespersonId));
-  }, [auth, user]);
+  };
 
-  const updateCompanyLogo = useCallback(async (logoFile: File) => {
+  const updateCompanyLogo = async (logoFile: File) => {
     const currentUser = auth.currentUser;
     if (!currentUser || !companyConfig) {
         throw new Error("Usuário ou configuração da empresa não encontrados.");
     }
     // Storage logic would be here
-  }, [companyConfig, auth, user]);
+  };
 
   const salespeopleWithSales = useMemo(() => {
     const salesMap = salespeople.reduce((acc, s) => {
@@ -258,15 +258,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     newClientsThisMonth,
     companyConfig,
     loading,
-    addClient,
-    updateClient,
-    deleteClient,
-    addSalesperson,
-    updateSalesperson,
-    deleteSalesperson,
-    updateCompanyLogo,
-    getClientsBySalesperson,
-    getNewClientsThisMonthBySalesperson,
+    // Removidas as funções de escrita das dependências do useMemo para garantir referências estáveis
   ]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

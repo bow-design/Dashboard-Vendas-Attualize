@@ -33,7 +33,7 @@ interface ClientFormDialogProps {
 }
 
 export function ClientFormDialog({ open, onOpenChange, client, onClientAdded, onClientUpdated }: ClientFormDialogProps) {
-  const { salespeople, addClient, updateClient } = useAppContext();
+  const { salespeople } = useAppContext();
   const { toast } = useToast();
   
   const [name, setName] = useState("");
@@ -224,7 +224,7 @@ export function ClientFormDialog({ open, onOpenChange, client, onClientAdded, on
                 <Select value={status} onValueChange={(value) => setStatus(value as ClientStatus)} disabled={isSubmitting}>
                     <SelectTrigger className="col-span-3">
                         <SelectValue placeholder="Selecione a situação" />
-                    </SelectTrigger>
+                    </Trigger>
                     <SelectContent>
                         <SelectItem value="Negociando">Negociando</SelectItem>
                         <SelectItem value="Fechado">Fechado</SelectItem>

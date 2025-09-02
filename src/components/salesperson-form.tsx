@@ -56,6 +56,7 @@ export function SalespersonForm({
       onOpenChange(false);
     } catch (error) {
       console.error("Falha ao salvar no formulário:", error);
+      // O toast de erro já é exibido na página pai
     } finally {
        setIsSubmitting(false);
     }
