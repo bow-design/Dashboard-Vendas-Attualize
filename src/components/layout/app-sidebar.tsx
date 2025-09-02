@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { useState, ChangeEvent, useRef } from "react";
 import {
   Sidebar,
   SidebarHeader,
@@ -11,24 +12,60 @@ import {
   SidebarFooter,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
-import { LayoutDashboard, Users, User, MapPin, Building2, PanelLeft } from "lucide-react";
+import { LayoutDashboard, Users, Building2, MapPin, PanelLeft, Upload } from "lucide-react";
 import Image from "next/image";
+import { Label } from "@/components/ui/label";
 
 export function AppSidebar() {
   const pathname = usePathname();
+  const [logo, setLogo] = useState<string | null>(null);
+  const [companyName, setCompanyName] = useState("Attualize");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleLogoChange = (e: ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setLogo(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleLabelClick = () => {
+    fileInputRef.current?.click();
+  };
+
 
   return (
     <Sidebar collapsible="icon" className="border-r bg-card/50">
-      <SidebarHeader className="h-16 justify-center items-center group-data-[collapsible=icon]:h-12 group-data-[collapsible=icon]:p-0">
-        <div className="flex items-center gap-2 p-2">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" className="h-8 w-8 text-primary group-data-[collapsible=icon]:h-6 group-data-[collapsible=icon]:w-6 transition-all">
-                <rect width="256" height="256" fill="none"></rect>
-                <path d="M45.1,182.9l40-40a23.9,23.9,0,0,1,33.9,0l40,40a23.9,23.9,0,0,1,0,33.9l-40,40a23.9,23.9,0,0,1-33.9,0Z" opacity="0.2"></path>
-                <path d="M136,120,96,80,56,120l40,40Z" opacity="0.2"></path><line x1="184" y1="224" x2="184" y2="32" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="16"></line>
-                <path d="M45.1,182.9l40-40a23.9,23.9,0,0,1,33.9,0l40,40a23.9,23.9,0,0,1,0,33.9l-40,40a23.9,23.9,0,0,1-33.9,0Z" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="16"></path>
-                <path d="M136,120,96,80,56,120l40,40Z" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="16"></path>
-            </svg>
-            <span className="font-bold text-xl group-data-[collapsible=icon]:hidden">Attualize</span>
+      <SidebarHeader className="h-auto justify-center items-center group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:p-2">
+        <div className="flex items-center justify-center w-full p-2">
+          <input
+            type="file"
+            id="logo-upload"
+            ref={fileInputRef}
+            onChange={handleLogoChange}
+            className="hidden"
+            accept="image/*"
+          />
+          <Label 
+            htmlFor="logo-upload" 
+            className="flex flex-col items-center gap-2 cursor-pointer w-full"
+            onClick={handleLabelClick}
+          >
+            <div className="w-16 h-16 rounded-lg bg-muted/50 flex items-center justify-center group-data-[collapsible=icon]:w-10 group-data-[collapsible=icon]:h-10 transition-all overflow-hidden">
+              {logo ? (
+                <Image src={logo} alt="Company Logo" width={64} height={64} className="object-contain w-full h-full" />
+              ) : (
+                <Upload className="h-8 w-8 text-muted-foreground group-data-[collapsible=icon]:h-6 group-data-[collapsible=icon]:w-6" />
+              )}
+            </div>
+            <span className="font-bold text-lg group-data-[collapsible=icon]:hidden text-center truncate w-full">
+              {logo ? 'Trocar Logo' : 'Enviar Logo'}
+            </span>
+          </Label>
         </div>
       </SidebarHeader>
       <SidebarContent className="p-2">
@@ -40,7 +77,7 @@ export function AppSidebar() {
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <SidebarMenuButton href="/vendedores" isActive={pathname === "/vendedores"} tooltip="Vendedores">
+            <SidebarMenuButton href="/vendedores" isActive={pathname.startsWith("/vendedores")} tooltip="Vendedores">
               <Users />
               <span>Vendedores</span>
             </SidebarMenuButton>

@@ -115,20 +115,25 @@ export default function VendedoresPage() {
             </DialogHeader>
             <div className="grid gap-4 py-4">
               <div className="flex flex-col items-center gap-4">
-                <Avatar className="h-24 w-24">
-                  {newSalespersonAvatar ? (
-                    <AvatarImage src={newSalespersonAvatar} alt="Avatar do Vendedor" />
-                  ) : (
-                     <UserIcon className="h-12 w-12 text-muted-foreground" />
-                  )}
-                  <AvatarFallback>
-                    {newSalespersonName
-                      .split(" ")
-                      .map((n) => n[0])
-                      .join("")}
-                  </AvatarFallback>
-                </Avatar>
-                <Input id="avatar" type="file" onChange={handleAvatarChange} className="text-sm" />
+                <Label htmlFor="avatar-upload" className="cursor-pointer">
+                  <Avatar className="h-24 w-24">
+                    {newSalespersonAvatar ? (
+                      <AvatarImage src={newSalespersonAvatar} alt="Avatar do Vendedor" />
+                    ) : (
+                       <UserIcon className="h-12 w-12 text-muted-foreground" />
+                    )}
+                    <AvatarFallback>
+                      {newSalespersonName
+                        .split(" ")
+                        .map((n) => n[0])
+                        .join("")}
+                    </AvatarFallback>
+                  </Avatar>
+                </Label>
+                <Input id="avatar-upload" type="file" onChange={handleAvatarChange} className="hidden" accept="image/*" />
+                 <Label htmlFor="avatar-upload" className="text-sm text-primary underline-offset-4 hover:underline cursor-pointer">
+                    Fazer upload de imagem
+                </Label>
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label htmlFor="name" className="text-right">
