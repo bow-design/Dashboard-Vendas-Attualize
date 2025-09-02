@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, ChangeEvent } from "react";
+import { useRouter } from "next/navigation";
 import {
   Card,
   CardHeader,
@@ -34,9 +35,9 @@ import type { Salesperson } from "@/lib/types";
 import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
 import Link from "next/link";
 import { PlusCircle, User as UserIcon } from "lucide-react";
-import Image from "next/image";
 
 export default function VendedoresPage() {
+  const router = useRouter();
   const [salespeople, setSalespeople] = useState<Salesperson[]>(vendedores);
   const [newSalespersonName, setNewSalespersonName] = useState("");
   const [newSalespersonWhatsapp, setNewSalespersonWhatsapp] = useState("");
@@ -75,6 +76,14 @@ export default function VendedoresPage() {
     setNewSalespersonWhatsapp("");
     setNewSalespersonAvatar(null);
   }
+
+  const handleRowClick = (vendedor: Salesperson, e: React.MouseEvent<HTMLTableRowElement>) => {
+    // Evita a navegação se o clique foi em um elemento interativo como o botão do WhatsApp
+    if ((e.target as HTMLElement).closest('a, button')) {
+      return;
+    }
+    router.push(`/vendedores/${encodeURIComponent(vendedor.name)}`);
+  };
 
   return (
     <div className="flex-1 p-4 md:p-8 space-y-4">
@@ -171,7 +180,7 @@ export default function VendedoresPage() {
             </TableHeader>
             <TableBody>
               {salespeople.map((vendedor) => (
-                <TableRow key={vendedor.name}>
+                <TableRow key={vendedor.name} onClick={(e) => handleRowClick(vendedor, e)} className="cursor-pointer hover:bg-muted/20">
                     <TableCell className="font-medium">
                         <div className="flex items-center gap-3">
                             <Avatar className="h-9 w-9">

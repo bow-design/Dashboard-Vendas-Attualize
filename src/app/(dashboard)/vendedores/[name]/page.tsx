@@ -1,0 +1,168 @@
+"use client";
+
+import { useParams } from "next/navigation";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { clients, vendedores } from "@/lib/data";
+import type { Salesperson, Client, ClientStatus } from "@/lib/types";
+import { Handshake, CheckCircle, XCircle, PhoneOff } from "lucide-react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { ArrowLeft } from "lucide-react";
+
+export default function VendedorDetailPage() {
+  const params = useParams();
+  const name = decodeURIComponent(params.name as string);
+
+  const salesperson = vendedores.find((v) => v.name === name);
+  const salespersonClients = clients.filter((c) => c.salesperson === name);
+
+  if (!salesperson) {
+    return (
+      <div className="flex flex-1 items-center justify-center">
+        <p>Vendedor não encontrado.</p>
+      </div>
+    );
+  }
+
+  const getStatusCounts = (clients: Client[]) => {
+    return clients.reduce(
+      (acc, client) => {
+        acc[client.status] = (acc[client.status] || 0) + 1;
+        return acc;
+      },
+      {} as Record<ClientStatus, number>
+    );
+  };
+
+  const statusCounts = getStatusCounts(salespersonClients);
+
+  const stats = [
+    {
+      title: "Negociando",
+      value: statusCounts["Negociando"] || 0,
+      icon: <Handshake className="h-5 w-5 text-muted-foreground" />,
+    },
+    {
+      title: "Fechado",
+      value: statusCounts["Fechado"] || 0,
+      icon: <CheckCircle className="h-5 w-5 text-muted-foreground" />,
+    },
+    {
+      title: "Desistiu",
+      value: statusCounts["Desistiu"] || 0,
+      icon: <XCircle className="h-5 w-5 text-muted-foreground" />,
+    },
+    {
+      title: "Não respondeu",
+      value: statusCounts["Não respondeu"] || 0,
+      icon: <PhoneOff className="h-5 w-5 text-muted-foreground" />,
+    },
+  ];
+
+  const getStatusVariant = (status: ClientStatus) => {
+    switch (status) {
+      case "Fechado":
+        return "default";
+      case "Negociando":
+        return "secondary";
+      case "Desistiu":
+        return "destructive";
+      case "Não respondeu":
+        return "outline";
+      default:
+        return "outline";
+    }
+  };
+
+  return (
+    <div className="flex-1 p-4 md:p-8 space-y-4">
+       <div className="flex items-center gap-4">
+        <Button variant="outline" size="icon" asChild>
+            <Link href="/vendedores">
+                <ArrowLeft className="h-4 w-4" />
+            </Link>
+        </Button>
+        <div className="flex items-center gap-3">
+          <Avatar className="h-12 w-12">
+            <AvatarImage src={salesperson.avatar} alt={salesperson.name} />
+            <AvatarFallback>
+              {salesperson.name
+                .split(" ")
+                .map((n) => n[0])
+                .join("")}
+            </AvatarFallback>
+          </Avatar>
+          <div>
+            <h2 className="text-3xl font-bold tracking-tight">{salesperson.name}</h2>
+            <p className="text-muted-foreground">
+              Performance de vendas individual.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        {stats.map((stat, index) => (
+          <Card key={index} className="bg-card/50">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
+              {stat.icon}
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{stat.value}</div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Clientes de {salesperson.name}</CardTitle>
+          <CardDescription>
+            Lista de clientes gerenciados por este vendedor.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Cliente</TableHead>
+                <TableHead>Cidade</TableHead>
+                <TableHead className="text-right">Situação</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {salespersonClients.map((client) => (
+                <TableRow key={client.name}>
+                  <TableCell className="font-medium">{client.name}</TableCell>
+                  <TableCell>{client.city}</TableCell>
+                  <TableCell className="text-right">
+                    <Badge variant={getStatusVariant(client.status)} className="capitalize">
+                      {client.status}
+                    </Badge>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
