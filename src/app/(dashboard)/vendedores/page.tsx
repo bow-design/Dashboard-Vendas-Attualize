@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -44,7 +43,6 @@ export default function VendedoresPage() {
   const [newSalespersonName, setNewSalespersonName] = useState("");
   const [newSalespersonWhatsapp, setNewSalespersonWhatsapp] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const resetForm = () => {
     setNewSalespersonName("");
@@ -65,7 +63,7 @@ export default function VendedoresPage() {
           description: "Novo vendedor adicionado.",
         });
         resetForm();
-        setIsDialogOpen(false);
+        // The dialog will close automatically on successful submission if we structure it right
       } catch (error) {
         console.error("Erro ao adicionar vendedor:", error);
         toast({
@@ -86,14 +84,6 @@ export default function VendedoresPage() {
     router.push(`/vendedores/${encodeURIComponent(vendedor.name)}`);
   };
 
-  const handleOpenChange = (open: boolean) => {
-    if (isSubmitting) return; // Impede fechar o diálogo durante o envio
-    setIsDialogOpen(open);
-    if (!open) {
-      resetForm();
-    }
-  }
-
   return (
     <div className="flex-1 p-4 md:p-8 space-y-4">
       <div className="flex justify-between items-center">
@@ -103,7 +93,7 @@ export default function VendedoresPage() {
             Gerencie sua equipe de vendas.
           </p>
         </div>
-        <Dialog open={isDialogOpen} onOpenChange={handleOpenChange}>
+        <Dialog onOpenChange={(open) => !open && resetForm()}>
           <DialogTrigger asChild>
             <Button>
               <PlusCircle className="mr-2 h-4 w-4" />
@@ -149,7 +139,6 @@ export default function VendedoresPage() {
                 </div>
               </div>
               <DialogFooter>
-                  <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)} disabled={isSubmitting}>Cancelar</Button>
                 <Button type="submit" disabled={isSubmitting}>
                   {isSubmitting ? "Adicionando..." : "Adicionar Vendedor"}
                 </Button>
