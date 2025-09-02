@@ -29,7 +29,6 @@ import {
   DialogDescription,
   DialogFooter,
   DialogTrigger,
-  DialogClose,
 } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import type { Salesperson } from "@/lib/types";
@@ -66,7 +65,7 @@ export default function VendedoresPage() {
           description: "Novo vendedor adicionado.",
         });
         resetForm();
-        setIsDialogOpen(false); // Fecha o diálogo com sucesso
+        setIsDialogOpen(false);
       } catch (error) {
         console.error("Erro ao adicionar vendedor:", error);
         toast({
@@ -81,12 +80,19 @@ export default function VendedoresPage() {
   };
   
   const handleRowClick = (vendedor: Salesperson, e: React.MouseEvent<HTMLTableRowElement>) => {
-    // Evita o redirecionamento se o clique foi em um link ou botão dentro da linha
     if ((e.target as HTMLElement).closest('a, button')) {
       return;
     }
     router.push(`/vendedores/${encodeURIComponent(vendedor.name)}`);
   };
+
+  const handleOpenChange = (open: boolean) => {
+    if (isSubmitting) return; // Impede fechar o diálogo durante o envio
+    setIsDialogOpen(open);
+    if (!open) {
+      resetForm();
+    }
+  }
 
   return (
     <div className="flex-1 p-4 md:p-8 space-y-4">
@@ -97,13 +103,9 @@ export default function VendedoresPage() {
             Gerencie sua equipe de vendas.
           </p>
         </div>
-        <Dialog open={isDialogOpen} onOpenChange={(open) => {
-            if (isSubmitting) return; // Impede o fechamento durante o envio
-            setIsDialogOpen(open);
-            if (!open) resetForm();
-        }}>
+        <Dialog open={isDialogOpen} onOpenChange={handleOpenChange}>
           <DialogTrigger asChild>
-            <Button onClick={() => setIsDialogOpen(true)}>
+            <Button>
               <PlusCircle className="mr-2 h-4 w-4" />
               Adicionar Vendedor
             </Button>
@@ -147,9 +149,7 @@ export default function VendedoresPage() {
                 </div>
               </div>
               <DialogFooter>
-                <DialogClose asChild>
-                    <Button type="button" variant="outline" disabled={isSubmitting}>Cancelar</Button>
-                </DialogClose>
+                  <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)} disabled={isSubmitting}>Cancelar</Button>
                 <Button type="submit" disabled={isSubmitting}>
                   {isSubmitting ? "Adicionando..." : "Adicionar Vendedor"}
                 </Button>
