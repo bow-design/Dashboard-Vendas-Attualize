@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -44,6 +45,7 @@ export default function VendedoresPage() {
   const [newSalespersonName, setNewSalespersonName] = useState("");
   const [newSalespersonWhatsapp, setNewSalespersonWhatsapp] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const resetForm = () => {
     setNewSalespersonName("");
@@ -55,17 +57,16 @@ export default function VendedoresPage() {
     if (newSalespersonName.trim() && newSalespersonWhatsapp.trim() && !isSubmitting) {
       setIsSubmitting(true);
       try {
-        const newSalespersonData = {
+        await addSalesperson({
           name: newSalespersonName,
           whatsapp: newSalespersonWhatsapp,
-        };
-        await addSalesperson(newSalespersonData);
+        });
         toast({
           title: "Sucesso!",
           description: "Novo vendedor adicionado.",
         });
         resetForm();
-        // The dialog will be closed by the DialogClose button
+        setIsDialogOpen(false); // Fecha o diálogo com sucesso
       } catch (error) {
         console.error("Erro ao adicionar vendedor:", error);
         toast({
@@ -80,6 +81,7 @@ export default function VendedoresPage() {
   };
   
   const handleRowClick = (vendedor: Salesperson, e: React.MouseEvent<HTMLTableRowElement>) => {
+    // Evita o redirecionamento se o clique foi em um link ou botão dentro da linha
     if ((e.target as HTMLElement).closest('a, button')) {
       return;
     }
@@ -95,9 +97,13 @@ export default function VendedoresPage() {
             Gerencie sua equipe de vendas.
           </p>
         </div>
-        <Dialog onOpenChange={(open) => !open && resetForm() }>
+        <Dialog open={isDialogOpen} onOpenChange={(open) => {
+            if (isSubmitting) return; // Impede o fechamento durante o envio
+            setIsDialogOpen(open);
+            if (!open) resetForm();
+        }}>
           <DialogTrigger asChild>
-            <Button>
+            <Button onClick={() => setIsDialogOpen(true)}>
               <PlusCircle className="mr-2 h-4 w-4" />
               Adicionar Vendedor
             </Button>
@@ -122,6 +128,7 @@ export default function VendedoresPage() {
                     onChange={(e) => setNewSalespersonName(e.target.value)}
                     className="col-span-3"
                     required
+                    disabled={isSubmitting}
                   />
                 </div>
                 <div className="grid grid-cols-4 items-center gap-4">
@@ -135,15 +142,17 @@ export default function VendedoresPage() {
                     onChange={(e) => setNewSalespersonWhatsapp(e.target.value)}
                     className="col-span-3"
                     required
+                    disabled={isSubmitting}
                   />
                 </div>
               </div>
               <DialogFooter>
-                  <DialogClose asChild>
-                    <Button type="submit" disabled={isSubmitting}>
-                      {isSubmitting ? "Adicionando..." : "Adicionar Vendedor"}
-                    </Button>
-                  </DialogClose>
+                <DialogClose asChild>
+                    <Button type="button" variant="outline" disabled={isSubmitting}>Cancelar</Button>
+                </DialogClose>
+                <Button type="submit" disabled={isSubmitting}>
+                  {isSubmitting ? "Adicionando..." : "Adicionar Vendedor"}
+                </Button>
               </DialogFooter>
             </form>
           </DialogContent>
