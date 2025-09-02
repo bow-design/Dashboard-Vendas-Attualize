@@ -18,21 +18,25 @@ export function StatsCards({ statusCounts }: StatsCardsProps) {
       title: "Negociando",
       value: statusCounts["Negociando"] || 0,
       icon: <Handshake className="h-5 w-5 text-muted-foreground" />,
+      change: "+2 este mês",
     },
     {
       title: "Fechado",
       value: statusCounts["Fechado"] || 0,
       icon: <CheckCircle className="h-5 w-5 text-muted-foreground" />,
+      change: "+5 este mês",
     },
     {
       title: "Desistiu",
       value: statusCounts["Desistiu"] || 0,
       icon: <XCircle className="h-5 w-5 text-muted-foreground" />,
+      change: "+1 este mês",
     },
     {
       title: "Não respondeu",
       value: statusCounts["Não respondeu"] || 0,
       icon: <WhatsappIcon className="h-5 w-5 text-muted-foreground" />,
+      change: "-3 este mês",
     },
   ];
 
@@ -46,7 +50,7 @@ export function StatsCards({ statusCounts }: StatsCardsProps) {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{stat.value}</div>
-            {/* <p className="text-xs text-muted-foreground">{stat.change}</p> */}
+            <p className="text-xs text-muted-foreground">{stat.change}</p>
           </CardContent>
         </Card>
       ))}
