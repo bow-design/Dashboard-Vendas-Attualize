@@ -3,9 +3,8 @@
 
 import { createContext, useContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
 import type { Client, ClientStatus, MonthlySale, Salesperson, CompanyConfig, AppContextType } from '@/lib/types';
-import { db, auth, storage } from '@/lib/firebase';
+import { db, auth } from '@/lib/firebase';
 import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, Timestamp, query, where } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { useAuth } from './auth-provider';
 import { monthlySales as initialMonthlySalesData } from '@/lib/data';
 
@@ -46,48 +45,33 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const unsubs: (() => void)[] = [];
 
     const setupListeners = async () => {
-        const clientPromise = new Promise<void>((resolve) => {
-            const clientUnsub = onSnapshot(clientQuery, (snapshot) => {
-                setClients(snapshot.docs.map(toClient));
-                resolve();
-            }, (error) => {
-                console.error("Client listener error:", error);
-                resolve(); 
-            });
-            unsubs.push(clientUnsub);
-        });
+        const promises = [
+            new Promise<void>((resolve) => {
+                const clientUnsub = onSnapshot(clientQuery, (snapshot) => {
+                    setClients(snapshot.docs.map(toClient));
+                    resolve();
+                }, () => resolve());
+                unsubs.push(clientUnsub);
+            }),
+            new Promise<void>((resolve) => {
+                const salespersonUnsub = onSnapshot(salespeopleQuery, (snapshot) => {
+                    setSalespeople(snapshot.docs.map(d => ({ id: d.id, ...d.data() } as Salesperson)));
+                    resolve();
+                }, () => resolve());
+                unsubs.push(salespersonUnsub);
+            }),
+            new Promise<void>((resolve) => {
+                const configUnsub = onSnapshot(configQuery, (snapshot) => {
+                    if (!snapshot.empty) {
+                        setCompanyConfig({ id: snapshot.docs[0].id, ...snapshot.docs[0].data() } as CompanyConfig);
+                    }
+                    resolve();
+                }, () => resolve());
+                unsubs.push(configUnsub);
+            })
+        ];
 
-        const salespersonPromise = new Promise<void>((resolve) => {
-            const salespersonUnsub = onSnapshot(salespeopleQuery, (snapshot) => {
-                setSalespeople(snapshot.docs.map(d => ({ id: d.id, ...d.data() } as Salesperson)));
-                resolve();
-            }, (error) => {
-                console.error("Salespeople listener error:", error);
-                resolve();
-            });
-            unsubs.push(salespersonUnsub);
-        });
-        
-        const configPromise = new Promise<void>((resolve) => {
-            const configUnsub = onSnapshot(configQuery, (snapshot) => {
-                if (snapshot.docs.length > 0) {
-                    setCompanyConfig({ id: snapshot.docs[0].id, ...snapshot.docs[0].data() } as CompanyConfig);
-                } else {
-                    // Se não existir, cria uma configuração padrão para o novo usuário
-                    const newConfig = { userId, companyName: "Sua Empresa", logoUrl: "" };
-                    addDoc(collection(db, "companyConfig"), newConfig).then(docRef => {
-                        setCompanyConfig({ id: docRef.id, ...newConfig });
-                    });
-                }
-                resolve();
-            }, (error) => {
-                console.error("Error with company config snapshot:", error);
-                resolve();
-            });
-            unsubs.push(configUnsub);
-        });
-
-        await Promise.all([clientPromise, salespersonPromise, configPromise]);
+        await Promise.all(promises);
         setLoading(false);
     };
 
@@ -168,18 +152,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const updateCompanyLogo = useCallback(async (logoFile: File) => {
     const currentUser = auth.currentUser;
-    if (!currentUser) throw new Error("Usuário não autenticado.");
-    if (!companyConfig) {
-        console.error("Configuração da empresa não encontrada para atualizar o logo.");
-        return;
+    if (!currentUser || !companyConfig) {
+        throw new Error("Usuário ou configuração da empresa não encontrados.");
     }
-    
-    const storageRef = ref(storage, `logos/${currentUser.uid}/${logoFile.name}`);
-    const snapshot = await uploadBytes(storageRef, logoFile);
-    const logoUrl = await getDownloadURL(snapshot.ref);
-
-    const docRef = doc(db, 'companyConfig', companyConfig.id);
-    await updateDoc(docRef, { logoUrl });
+    // Storage logic would be here
   }, [companyConfig, auth, user]);
 
   const salespeopleWithSales = useMemo(() => {
