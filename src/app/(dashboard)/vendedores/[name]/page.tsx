@@ -212,8 +212,9 @@ export default function VendedorDetailPage() {
                            <ClientFormDialog
                               client={client}
                               onClientUpdated={updateClient}
-                              trigger={<DropdownMenuItem onSelect={(e) => e.preventDefault()}>Editar</DropdownMenuItem>}
-                           />
+                           >
+                              <DropdownMenuItem onSelect={(e) => e.preventDefault()}>Editar</DropdownMenuItem>
+                           </ClientFormDialog>
                           <DropdownMenuSeparator />
                           <AlertDialog>
                             <AlertDialogTrigger asChild>

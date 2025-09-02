@@ -25,13 +25,12 @@ import { Timestamp } from "firebase/firestore";
 
 interface ClientFormDialogProps {
   client?: Omit<Client, 'userId'>;
-  trigger?: ReactNode;
   children?: ReactNode;
   onClientAdded?: (client: Omit<Client, 'id' | 'date' | 'userId'> & { date?: Date }) => void;
   onClientUpdated?: (client: Omit<Client, 'userId'>) => void;
 }
 
-export function ClientFormDialog({ client, trigger, children, onClientAdded, onClientUpdated }: ClientFormDialogProps) {
+export function ClientFormDialog({ client, children, onClientAdded, onClientUpdated }: ClientFormDialogProps) {
   const { salespeople, addClient, updateClient } = useAppContext();
   const [isOpen, setIsOpen] = useState(false);
   const [name, setName] = useState("");
@@ -82,7 +81,7 @@ export function ClientFormDialog({ client, trigger, children, onClientAdded, onC
         date: date || new Date(),
       });
     } else if (onClientAdded) {
-      addClient({
+      onClientAdded({
         name,
         city,
         salesperson,
@@ -102,7 +101,7 @@ export function ClientFormDialog({ client, trigger, children, onClientAdded, onC
         }
     }}>
       <DialogTrigger asChild>
-        {trigger || children}
+        {children}
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
