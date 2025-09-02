@@ -1,18 +1,22 @@
-
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Permite a leitura da lista de vendedores por qualquer um (necessário para o build do Next.js).
+
+    // Permite a leitura pública da lista de vendedores (necessário para o build do Next.js).
     // A escrita, atualização e exclusão continuam protegidas.
     match /salespeople/{salespersonId} {
       allow read: if true;
       allow write, update, delete: if request.auth != null && request.auth.uid == request.resource.data.userId;
     }
 
-    // Protege todas as outras coleções (como 'clients' e 'companyConfig').
-    // O acesso só é permitido se o usuário estiver autenticado e for o dono do documento.
-    match /{document=**} {
-      allow read, write, update, delete: if request.auth != null && request.auth.uid == resource.data.userId;
+    // Protege a coleção de clientes. Acesso apenas para o dono dos dados.
+    match /clients/{clientId} {
+       allow read, write, update, delete: if request.auth != null && request.auth.uid == resource.data.userId;
+    }
+
+    // Protege a coleção de configurações da empresa. Acesso apenas para o dono dos dados.
+    match /companyConfig/{configId} {
+       allow read, write, update, delete: if request.auth != null && request.auth.uid == resource.data.userId;
     }
   }
 }
