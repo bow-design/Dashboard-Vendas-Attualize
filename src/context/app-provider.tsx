@@ -9,13 +9,13 @@ import { useAuth } from './auth-provider';
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
-const toClient = (doc: any): Client => {
+const toClient = (doc: DocumentData): Client => {
   const data = doc.data();
   return {
     id: doc.id,
     ...data,
     date: (data.date as Timestamp).toDate(),
-  };
+  } as Client;
 };
 
 export function AppProvider({ children }: { children: ReactNode }) {
@@ -28,6 +28,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!user) {
       setLoading(false);
+      setClients([]);
+      setSalespeople([]);
+      setCompanyConfig(null);
       return;
     }
 
@@ -37,42 +40,52 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const clientQuery = query(collection(db, "clients"), where("userId", "==", userId));
     const salespeopleQuery = query(collection(db, "salespeople"), where("userId", "==", userId));
     const configQuery = query(collection(db, "companyConfig"), where("userId", "==", userId));
-    
-    const unsubs: (() => void)[] = [];
-    let initialLoads = 0;
-    const requiredLoads = 2; // clients and salespeople
 
-    const checkDone = () => {
-        initialLoads++;
-        if (initialLoads >= requiredLoads) {
+    let clientUnsub: (() => void) | null = null;
+    let salespersonUnsub: (() => void) | null = null;
+    let configUnsub: (() => void) | null = null;
+
+    const setupListeners = async () => {
+        try {
+            const unsubscribes: (()=>void)[] = [];
+            
+            const clientPromise = new Promise<void>((resolve, reject) => {
+                unsubscribes.push(onSnapshot(clientQuery, 
+                    (snapshot) => { setClients(snapshot.docs.map(toClient)); resolve(); }, 
+                    (error) => { console.error("Client listener error:", error); reject(error); }
+                ));
+            });
+
+            const salespersonPromise = new Promise<void>((resolve, reject) => {
+                unsubscribes.push(onSnapshot(salespeopleQuery, 
+                    (snapshot) => { setSalespeople(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Salesperson))); resolve(); },
+                    (error) => { console.error("Salespeople listener error:", error); reject(error); }
+                ));
+            });
+            
+            unsubscribes.push(onSnapshot(configQuery, (snapshot) => {
+                setCompanyConfig(snapshot.docs.length > 0 ? { id: snapshot.docs[0].id, ...snapshot.docs[0].data() } as CompanyConfig : null);
+            }, (error) => {
+                console.error("Error with company config snapshot:", error);
+            }));
+
+            await Promise.all([clientPromise, salespersonPromise]);
+            
+            [clientUnsub, salespersonUnsub, configUnsub] = unsubscribes;
+
+        } catch (error) {
+            console.error("Failed to setup listeners:", error);
+        } finally {
             setLoading(false);
         }
-    };
+    }
 
-    unsubs.push(onSnapshot(clientQuery, (snapshot) => {
-        setClients(snapshot.docs.map(toClient));
-        checkDone();
-    }, (error) => {
-        console.error("Error with client snapshot:", error);
-        checkDone();
-    }));
-
-    unsubs.push(onSnapshot(salespeopleQuery, (snapshot) => {
-        setSalespeople(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Salesperson)));
-        checkDone();
-    }, (error) => {
-        console.error("Error with salespeople snapshot:", error);
-        checkDone();
-    }));
-
-    unsubs.push(onSnapshot(configQuery, (snapshot) => {
-        setCompanyConfig(snapshot.docs.length > 0 ? { id: snapshot.docs[0].id, ...snapshot.docs[0].data() } as CompanyConfig : null);
-    }, (error) => {
-        console.error("Error with company config snapshot:", error);
-    }));
+    setupListeners();
 
     return () => {
-      unsubs.forEach(unsub => unsub());
+      clientUnsub?.();
+      salespersonUnsub?.();
+      configUnsub?.();
     };
 
   }, [user]);
