@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -19,9 +19,17 @@ import { useToast } from "@/hooks/use-toast";
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const { login } = useAuth();
+  const { user, loading, login } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
+
+  useEffect(() => {
+    // Se o usuário já estiver logado, redireciona para o dashboard
+    if (!loading && user) {
+      router.push('/');
+    }
+  }, [user, loading, router]);
+
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,6 +48,12 @@ export default function LoginPage() {
       });
     }
   };
+  
+  // Não renderiza nada se o usuário já estiver logado para evitar piscar a tela de login
+  if (loading || user) {
+    return null;
+  }
+
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background">

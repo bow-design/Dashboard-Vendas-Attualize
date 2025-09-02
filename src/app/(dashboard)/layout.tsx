@@ -17,11 +17,13 @@ export default function DashboardLayout({
   const router = useRouter();
 
   useEffect(() => {
+    // Se o carregamento terminou e não há usuário, redireciona para o login.
     if (!loading && !user) {
       router.push("/login");
     }
   }, [user, loading, router]);
 
+  // Exibe a tela de carregamento enquanto a autenticação está sendo verificada.
   if (loading) {
     return (
       <div className="flex h-screen w-full items-center justify-center space-x-4">
@@ -34,16 +36,18 @@ export default function DashboardLayout({
     );
   }
 
-  if (!user) {
-    return null; // Renderiza nada enquanto redireciona para evitar piscar o conteúdo antigo
+  // Se houver um usuário, renderiza o layout do dashboard e o conteúdo.
+  if (user) {
+    return (
+      <AppProvider>
+        <SidebarProvider>
+          <AppSidebar />
+          <SidebarInset>{children}</SidebarInset>
+        </SidebarProvider>
+      </AppProvider>
+    );
   }
 
-  return (
-    <AppProvider>
-      <SidebarProvider>
-        <AppSidebar />
-        <SidebarInset>{children}</SidebarInset>
-      </SidebarProvider>
-    </AppProvider>
-  );
+  // Se não estiver carregando e não houver usuário, retorna null enquanto o redirecionamento acontece.
+  return null;
 }
