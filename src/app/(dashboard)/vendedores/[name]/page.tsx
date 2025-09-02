@@ -1,16 +1,11 @@
 "use client";
 
-import { AppProvider } from "@/context/app-provider";
 import { SalespersonDetail } from "@/components/dashboard/salesperson-detail";
 
-export default function VendedorDetailPage({
-  params,
-}: {
+interface VendedorDetailPageProps {
   params: { name: string };
-}) {
-  return (
-    <AppProvider>
-      <SalespersonDetail name={params.name} />
-    </AppProvider>
-  );
+}
+
+export default function VendedorDetailPage({ params }: VendedorDetailPageProps) {
+  return <SalespersonDetail name={params.name} />;
 }
