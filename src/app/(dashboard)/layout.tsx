@@ -24,7 +24,6 @@ export default function DashboardLayout({
   }, [user, loading, router]);
 
   // Exibe o skeleton de carregamento apenas enquanto a autenticação está sendo verificada.
-  // Se não houver usuário, o useEffect acima cuidará do redirecionamento.
   if (loading) {
     return (
       <div className="flex h-screen w-full items-center justify-center space-x-4">
