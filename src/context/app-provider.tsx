@@ -2,9 +2,10 @@
 
 import { createContext, useContext, useState, ReactNode, useEffect, useCallback } from 'react';
 import { monthlySales as initialMonthlySales } from '@/lib/data';
-import type { Client, ClientStatus, MonthlySale, Salesperson } from '@/lib/types';
-import { db } from '@/lib/firebase';
+import type { Client, ClientStatus, MonthlySale, Salesperson, CompanyConfig } from '@/lib/types';
+import { db, storage } from '@/lib/firebase';
 import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, Timestamp, query, where, getDocs, writeBatch } from 'firebase/firestore';
+import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { useAuth } from './auth-provider';
 
 interface AppContextType {
@@ -13,11 +14,13 @@ interface AppContextType {
   topSalespeople: Salesperson[];
   monthlySales: MonthlySale[];
   newClientsThisMonth: Record<ClientStatus, number>;
+  companyConfig: CompanyConfig | null;
   loading: boolean;
-  addClient: (client: Omit<Client, 'id' | 'date'> & { date?: Date }) => Promise<void>;
+  addClient: (client: Omit<Client, 'id' | 'date' | 'userId'> & { date?: Date }) => Promise<void>;
   updateClient: (updatedClient: Omit<Client, 'date'> & { date?: Date | Timestamp }) => Promise<void>;
   deleteClient: (clientId: string) => Promise<void>;
-  addSalesperson: (salesperson: Omit<Salesperson, 'sales' | 'id'>) => Promise<void>;
+  addSalesperson: (salesperson: Omit<Salesperson, 'sales' | 'id' | 'userId' | 'avatar'>, avatarFile: File | null) => Promise<void>;
+  updateCompanyLogo: (logoFile: File) => Promise<void>;
   getClientsBySalesperson: (salespersonName: string) => Client[];
   getNewClientsThisMonthBySalesperson: (salespersonName: string) => Record<ClientStatus, number>;
 }
@@ -38,6 +41,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const [clients, setClients] = useState<Client[]>([]);
   const [salespeople, setSalespeople] = useState<Salesperson[]>([]);
+  const [companyConfig, setCompanyConfig] = useState<CompanyConfig | null>(null);
   const [topSalespeople, setTopSalespeople] = useState<Salesperson[]>([]);
   const [monthlySales, setMonthlySales] = useState<MonthlySale[]>(initialMonthlySales);
   const [newClientsThisMonth, setNewClientsThisMonth] = useState<Record<ClientStatus, number>>({
@@ -49,26 +53,43 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!user) {
       setClients([]);
       setSalespeople([]);
+      setCompanyConfig(null);
       setLoading(false);
       return;
     }
 
     setLoading(true);
+    const userId = user.uid;
 
-    const unsubscribeClients = onSnapshot(collection(db, 'clients'), (snapshot) => {
+    const clientsQuery = query(collection(db, 'clients'), where('userId', '==', userId));
+    const unsubscribeClients = onSnapshot(clientsQuery, (snapshot) => {
       const clientsData = snapshot.docs.map(toClient);
       setClients(clientsData);
       setLoading(false);
     });
 
-    const unsubscribeSalespeople = onSnapshot(collection(db, 'salespeople'), (snapshot) => {
+    const salespeopleQuery = query(collection(db, 'salespeople'), where('userId', '==', userId));
+    const unsubscribeSalespeople = onSnapshot(salespeopleQuery, (snapshot) => {
       const salespeopleData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Salesperson));
       setSalespeople(salespeopleData);
+    });
+
+    const companyConfigQuery = query(collection(db, 'companyConfig'), where('userId', '==', userId));
+    const unsubscribeCompanyConfig = onSnapshot(companyConfigQuery, (snapshot) => {
+        if (!snapshot.empty) {
+            const configDoc = snapshot.docs[0];
+            setCompanyConfig({ id: configDoc.id, ...configDoc.data() } as CompanyConfig);
+        } else {
+            // Create a default config if one doesn't exist
+            const newConfig = { userId, companyName: 'Sua Empresa' };
+            addDoc(collection(db, 'companyConfig'), newConfig);
+        }
     });
     
     return () => {
       unsubscribeClients();
       unsubscribeSalespeople();
+      unsubscribeCompanyConfig();
     };
   }, [user]);
 
@@ -122,11 +143,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [clients, salespeople, calculateSalesData]);
   
 
-  const addClient = async (client: Omit<Client, 'id' | 'date'> & { date?: Date }) => {
+  const addClient = async (client: Omit<Client, 'id' | 'date' | 'userId'> & { date?: Date }) => {
     if (!user) return;
     const clientData = {
       ...client,
       date: Timestamp.fromDate(client.date || new Date()),
+      userId: user.uid,
     };
     await addDoc(collection(db, 'clients'), clientData);
   };
@@ -151,10 +173,35 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await deleteDoc(doc(db, 'clients', clientId));
   };
 
-  const addSalesperson = async (salesperson: Omit<Salesperson, 'sales'| 'id'>) => {
+  const addSalesperson = async (salesperson: Omit<Salesperson, 'sales'| 'id' | 'userId' | 'avatar'>, avatarFile: File | null) => {
     if (!user) return;
-    await addDoc(collection(db, 'salespeople'), { ...salesperson, sales: 0 });
+    let avatarUrl = `https://i.pravatar.cc/150?u=${salesperson.name}`;
+
+    if (avatarFile) {
+        const storageRef = ref(storage, `avatars/${user.uid}/${avatarFile.name}-${Date.now()}`);
+        const snapshot = await uploadBytes(storageRef, avatarFile);
+        avatarUrl = await getDownloadURL(snapshot.ref);
+    }
+    
+    await addDoc(collection(db, 'salespeople'), { 
+        ...salesperson, 
+        sales: 0, 
+        userId: user.uid,
+        avatar: avatarUrl
+    });
   };
+
+   const updateCompanyLogo = async (logoFile: File) => {
+    if (!user || !companyConfig) return;
+    
+    const storageRef = ref(storage, `logos/${user.uid}/${logoFile.name}`);
+    const snapshot = await uploadBytes(storageRef, logoFile);
+    const logoUrl = await getDownloadURL(snapshot.ref);
+
+    const docRef = doc(db, 'companyConfig', companyConfig.id);
+    await updateDoc(docRef, { logoUrl });
+  };
+
 
   const getClientsBySalesperson = (salespersonName: string) => {
     return clients.filter(c => c.salesperson === salespersonName).sort((a, b) => {
@@ -187,11 +234,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     topSalespeople,
     monthlySales,
     newClientsThisMonth,
+    companyConfig,
     loading,
     addClient,
     updateClient,
     deleteClient,
     addSalesperson,
+    updateCompanyLogo,
     getClientsBySalesperson,
     getNewClientsThisMonthBySalesperson,
   };

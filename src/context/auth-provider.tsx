@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { onAuthStateChanged, User, signOut, signInWithEmailAndPassword } from 'firebase/auth';
+import { onAuthStateChanged, User, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import type { AuthContextType, LoginCredentials } from '@/lib/types';
 
@@ -33,6 +33,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const signup = async ({ email, password }: LoginCredentials) => {
+    try {
+      await createUserWithEmailAndPassword(auth, email, password);
+       router.push('/');
+    } catch (error) {
+      console.error("Erro ao criar conta:", error);
+      throw error;
+    }
+  };
+
+
   const logout = async () => {
     try {
       await signOut(auth);
@@ -44,7 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!loading) {
-      const isAuthPage = pathname === '/login';
+      const isAuthPage = pathname === '/login' || pathname === '/signup';
       if (user && isAuthPage) {
         router.push('/');
       }
@@ -59,6 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loading,
     login,
     logout,
+    signup,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

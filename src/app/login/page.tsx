@@ -19,7 +19,7 @@ import { useToast } from "@/hooks/use-toast";
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const { login } = useAuth();
+  const { login }_ = useAuth();
   const router = useRouter();
   const { toast } = useToast();
 

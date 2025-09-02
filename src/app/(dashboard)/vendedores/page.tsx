@@ -40,15 +40,17 @@ export default function VendedoresPage() {
   const { salespeople, addSalesperson } = useAppContext();
   const [newSalespersonName, setNewSalespersonName] = useState("");
   const [newSalespersonWhatsapp, setNewSalespersonWhatsapp] = useState("");
-  const [newSalespersonAvatar, setNewSalespersonAvatar] = useState<string | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const handleAvatarChange = (e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
+      setAvatarFile(file);
       const reader = new FileReader();
       reader.onloadend = () => {
-        setNewSalespersonAvatar(reader.result as string);
+        setAvatarPreview(reader.result as string);
       };
       reader.readAsDataURL(file);
     }
@@ -57,17 +59,17 @@ export default function VendedoresPage() {
   const resetForm = () => {
     setNewSalespersonName("");
     setNewSalespersonWhatsapp("");
-    setNewSalespersonAvatar(null);
+    setAvatarPreview(null);
+    setAvatarFile(null);
   }
 
-  const handleAddSalesperson = () => {
+  const handleAddSalesperson = async () => {
     if (newSalespersonName.trim() && newSalespersonWhatsapp.trim()) {
-      const newSalesperson: Omit<Salesperson, 'sales' | 'id'> = {
+      const newSalespersonData = {
         name: newSalespersonName,
-        avatar: newSalespersonAvatar || `https://i.pravatar.cc/40?u=${newSalespersonName}`,
         whatsapp: newSalespersonWhatsapp,
       };
-      addSalesperson(newSalesperson);
+      await addSalesperson(newSalespersonData, avatarFile);
       resetForm();
       setIsDialogOpen(false); 
     }
@@ -112,8 +114,8 @@ export default function VendedoresPage() {
               <div className="flex flex-col items-center gap-4">
                 <Label htmlFor="avatar-upload" className="cursor-pointer">
                   <Avatar className="h-24 w-24">
-                    {newSalespersonAvatar ? (
-                      <AvatarImage src={newSalespersonAvatar} alt="Avatar do Vendedor" />
+                    {avatarPreview ? (
+                      <AvatarImage src={avatarPreview} alt="Avatar do Vendedor" />
                     ) : (
                        <div className="w-full h-full flex items-center justify-center bg-muted rounded-full">
                          <UserIcon className="h-12 w-12 text-muted-foreground" />

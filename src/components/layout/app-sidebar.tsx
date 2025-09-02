@@ -16,27 +16,24 @@ import { LayoutDashboard, Users, Building2, PanelLeft, Upload, LogOut } from "lu
 import Image from "next/image";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/auth-provider";
+import { useAppContext } from "@/context/app-provider";
 import { Button } from "../ui/button";
 
 export function AppSidebar() {
   const pathname = usePathname();
-  const [logo, setLogo] = useState<string | null>(null);
-  const [companyName, setCompanyName] = useState("Attualize");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { user, logout } = useAuth();
+  const { companyConfig, updateCompanyLogo } = useAppContext();
 
   const handleLogoChange = (e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setLogo(reader.result as string);
-      };
-      reader.readAsDataURL(file);
+      updateCompanyLogo(file);
     }
   };
 
-  const handleLabelClick = () => {
+  const handleLabelClick = (e: React.MouseEvent<HTMLLabelElement>) => {
+    e.preventDefault();
     fileInputRef.current?.click();
   };
 
@@ -59,14 +56,14 @@ export function AppSidebar() {
             onClick={handleLabelClick}
           >
             <div className="w-16 h-16 rounded-lg bg-muted/50 flex items-center justify-center group-data-[collapsible=icon]:w-10 group-data-[collapsible=icon]:h-10 transition-all overflow-hidden">
-              {logo ? (
-                <Image src={logo} alt="Company Logo" width={64} height={64} className="object-contain w-full h-full" />
+              {companyConfig?.logoUrl ? (
+                <Image src={companyConfig.logoUrl} alt="Company Logo" width={64} height={64} className="object-contain w-full h-full" />
               ) : (
                 <Upload className="h-8 w-8 text-muted-foreground group-data-[collapsible=icon]:h-6 group-data-[collapsible=icon]:w-6" />
               )}
             </div>
             <span className="font-bold text-lg group-data-[collapsible=icon]:hidden text-center truncate w-full">
-              {logo ? 'Trocar Logo' : 'Enviar Logo'}
+              {companyConfig?.logoUrl ? 'Trocar Logo' : 'Enviar Logo'}
             </span>
           </Label>
         </div>

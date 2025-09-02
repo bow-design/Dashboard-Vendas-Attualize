@@ -24,15 +24,15 @@ import { cn } from "@/lib/utils";
 import { Timestamp } from "firebase/firestore";
 
 interface ClientFormDialogProps {
-  client?: Client;
+  client?: Omit<Client, 'userId'>;
   trigger?: ReactNode;
   children?: ReactNode;
-  onClientAdded?: (client: Omit<Client, 'id' | 'date'> & { date?: Date }) => void;
-  onClientUpdated?: (client: Client) => void;
+  onClientAdded?: (client: Omit<Client, 'id' | 'date' | 'userId'> & { date?: Date }) => void;
+  onClientUpdated?: (client: Omit<Client, 'userId'>) => void;
 }
 
 export function ClientFormDialog({ client, trigger, children, onClientAdded, onClientUpdated }: ClientFormDialogProps) {
-  const { salespeople } = useAppContext();
+  const { salespeople, addClient, updateClient } = useAppContext();
   const [isOpen, setIsOpen] = useState(false);
   const [name, setName] = useState("");
   const [city, setCity] = useState("");
@@ -71,8 +71,8 @@ export function ClientFormDialog({ client, trigger, children, onClientAdded, onC
   };
 
   const handleSubmit = () => {
-    if (isEditing && client) {
-      onClientUpdated?.({
+    if (isEditing && client && updateClient) {
+      updateClient({
         id: client.id,
         name,
         city,
@@ -81,8 +81,8 @@ export function ClientFormDialog({ client, trigger, children, onClientAdded, onC
         value: Number(value) || 0,
         date: date || new Date(),
       });
-    } else {
-      onClientAdded?.({
+    } else if (onClientAdded) {
+      addClient({
         name,
         city,
         salesperson,

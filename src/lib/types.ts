@@ -11,6 +11,7 @@ export interface Client {
   status: ClientStatus;
   value: number;
   date: Date | Timestamp;
+  userId: string;
 }
 
 export interface Salesperson {
@@ -19,6 +20,14 @@ export interface Salesperson {
   avatar: string;
   sales: number;
   whatsapp: string;
+  userId: string;
+}
+
+export interface CompanyConfig {
+    id: string;
+    logoUrl?: string;
+    companyName?: string;
+    userId: string;
 }
 
 export interface MonthlySale {
@@ -36,4 +45,5 @@ export interface AuthContextType {
   loading: boolean;
   login: (credentials: LoginCredentials) => Promise<void>;
   logout: () => Promise<void>;
+  signup: (credentials: LoginCredentials) => Promise<void>;
 }
