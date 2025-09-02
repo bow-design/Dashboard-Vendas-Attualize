@@ -1,7 +1,6 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useState, ChangeEvent, useRef } from "react";
 import {
   Sidebar,
   SidebarHeader,
@@ -12,60 +11,34 @@ import {
   SidebarFooter,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
-import { LayoutDashboard, Users, Building2, PanelLeft, Upload, LogOut } from "lucide-react";
-import Image from "next/image";
-import { Label } from "@/components/ui/label";
+import { LayoutDashboard, Users, Building2, PanelLeft, LogOut } from "lucide-react";
 import { useAuth } from "@/context/auth-provider";
-import { useAppContext } from "@/context/app-provider";
 import { Button } from "../ui/button";
 
 export function AppSidebar() {
   const pathname = usePathname();
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const { user, logout } = useAuth();
-  const { companyConfig, updateCompanyLogo } = useAppContext();
-
-  const handleLogoChange = (e: ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      updateCompanyLogo(file);
-    }
-  };
-
-  const handleLabelClick = (e: React.MouseEvent<HTMLLabelElement>) => {
-    e.preventDefault();
-    fileInputRef.current?.click();
-  };
 
 
   return (
     <Sidebar collapsible="icon" className="border-r bg-card/50">
       <SidebarHeader className="h-auto justify-center items-center group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:p-2">
-        <div className="flex items-center justify-center w-full p-2">
-          <input
-            type="file"
-            id="logo-upload"
-            ref={fileInputRef}
-            onChange={handleLogoChange}
-            className="hidden"
-            accept="image/*"
-          />
-          <Label 
-            htmlFor="logo-upload" 
-            className="flex flex-col items-center gap-2 cursor-pointer w-full"
-            onClick={handleLabelClick}
-          >
-            <div className="w-16 h-16 rounded-lg bg-muted/50 flex items-center justify-center group-data-[collapsible=icon]:w-10 group-data-[collapsible=icon]:h-10 transition-all overflow-hidden">
-              {companyConfig?.logoUrl ? (
-                <Image src={companyConfig.logoUrl} alt="Company Logo" width={64} height={64} className="object-contain w-full h-full" />
-              ) : (
-                <Upload className="h-8 w-8 text-muted-foreground group-data-[collapsible=icon]:h-6 group-data-[collapsible=icon]:w-6" />
-              )}
+        <div className="flex items-center justify-center w-full p-4 group-data-[collapsible=icon]:hidden">
+          <div className="flex flex-col items-center select-none">
+              <h1 className="text-2xl font-bold text-white uppercase">
+                A<span className="text-primary">TT</span>UALIZE
+              </h1>
+              <p className="text-xs font-thin tracking-[0.2em] text-primary uppercase">
+                Esquadrias
+              </p>
+          </div>
+        </div>
+         <div className="hidden items-center justify-center w-full p-2 group-data-[collapsible=icon]:flex">
+            <div className="flex flex-col items-center select-none">
+              <h1 className="text-xl font-bold text-white uppercase">
+                A<span className="text-primary">TT</span>
+              </h1>
             </div>
-            <span className="font-bold text-lg group-data-[collapsible=icon]:hidden text-center truncate w-full">
-              {companyConfig?.logoUrl ? 'Trocar Logo' : 'Enviar Logo'}
-            </span>
-          </Label>
         </div>
       </SidebarHeader>
       <SidebarContent className="p-2">
