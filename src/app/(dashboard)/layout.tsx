@@ -6,6 +6,7 @@ import { useAuth } from "@/context/auth-provider";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AppProvider } from "@/context/app-provider";
 
 export default function DashboardLayout({
   children,
@@ -34,9 +35,11 @@ export default function DashboardLayout({
   }
 
   return (
-    <SidebarProvider>
-      <AppSidebar />
-      <SidebarInset>{children}</SidebarInset>
-    </SidebarProvider>
+    <AppProvider>
+      <SidebarProvider>
+        <AppSidebar />
+        <SidebarInset>{children}</SidebarInset>
+      </SidebarProvider>
+    </AppProvider>
   );
 }

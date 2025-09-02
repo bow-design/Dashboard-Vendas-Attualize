@@ -8,9 +8,8 @@ import { MobileSidebarTrigger } from "@/components/layout/app-sidebar";
 import { useAppContext } from "@/context/app-provider";
 import type { ClientStatus } from "@/lib/types";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AppProvider } from "@/context/app-provider";
 
-function DashboardContent() {
+export default function DashboardPage() {
   const { clients, loading } = useAppContext();
 
   const getStatusCounts = () => {
@@ -68,13 +67,4 @@ function DashboardContent() {
       </main>
     </div>
   );
-}
-
-
-export default function DashboardPage() {
-  return (
-    <AppProvider>
-      <DashboardContent />
-    </AppProvider>
-  )
 }

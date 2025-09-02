@@ -25,12 +25,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ClientFormDialog } from "@/components/client-form-dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { AppProvider, useAppContext } from "@/context/app-provider";
+import { useAppContext } from "@/context/app-provider";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 
 
-function ClientesPageContent() {
+export default function ClientesPage() {
   const { clients, salespeople, addClient, updateClient, deleteClient, loading } = useAppContext();
   const [statusFilter, setStatusFilter] = useState<ClientStatus | "Todos">("Todos");
   const [isAddClientOpen, setIsAddClientOpen] = useState(false);
@@ -221,13 +221,4 @@ function ClientesPageContent() {
       )}
     </>
   );
-}
-
-
-export default function ClientesPage() {
-  return (
-    <AppProvider>
-      <ClientesPageContent />
-    </AppProvider>
-  )
 }
