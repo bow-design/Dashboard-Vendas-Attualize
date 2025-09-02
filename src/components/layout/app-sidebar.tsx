@@ -12,7 +12,7 @@ import {
   SidebarFooter,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
-import { LayoutDashboard, Users, Building2, MapPin, PanelLeft, Upload } from "lucide-react";
+import { LayoutDashboard, Users, Building2, PanelLeft, Upload } from "lucide-react";
 import Image from "next/image";
 import { Label } from "@/components/ui/label";
 
@@ -86,12 +86,6 @@ export function AppSidebar() {
             <SidebarMenuButton href="/clientes" isActive={pathname === "/clientes"} tooltip="Clientes">
               <Building2 />
               <span>Clientes</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-          <SidebarMenuItem>
-            <SidebarMenuButton href="/cidades" isActive={pathname === "/cidades"} tooltip="Cidades">
-              <MapPin />
-              <span>Cidades</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
