@@ -1,0 +1,19 @@
+export type ClientStatus = "Negociando" | "Fechado" | "Desistiu" | "Não respondeu";
+
+export interface Client {
+  name: string;
+  salesperson: string;
+  city: string;
+  status: ClientStatus;
+}
+
+export interface Salesperson {
+  name: string;
+  avatar: string;
+  sales: number;
+}
+
+export interface MonthlySale {
+  month: string;
+  total: number;
+}
