@@ -17,7 +17,7 @@ export interface Client {
 export interface Salesperson {
   id: string;
   name: string;
-  avatar: string;
+  avatar?: string;
   sales: number;
   whatsapp: string;
   userId: string;

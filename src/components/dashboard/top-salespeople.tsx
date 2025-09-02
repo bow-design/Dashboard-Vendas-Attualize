@@ -1,6 +1,5 @@
 import { Trophy, BarChart2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { useAppContext } from "@/context/app-provider";
 
@@ -32,19 +31,6 @@ export function TopSalespeople() {
               className="grid grid-cols-3 items-center gap-2 bg-white/20 p-2 rounded-lg"
             >
               <div className="col-span-2 flex items-center gap-2">
-                <Avatar className="h-8 w-8">
-                  <AvatarImage
-                    src={salesperson.avatar}
-                    alt={salesperson.name}
-                    data-ai-hint="person avatar"
-                  />
-                  <AvatarFallback>
-                    {salesperson.name
-                      .split(" ")
-                      .map((n) => n[0])
-                      .join("")}
-                  </AvatarFallback>
-                </Avatar>
                 <div className="flex items-center gap-2">
                     <span className="text-sm font-medium">{salesperson.name}</span>
                     <Trophy className={cn("h-4 w-4", getTrophyColor(index))} />

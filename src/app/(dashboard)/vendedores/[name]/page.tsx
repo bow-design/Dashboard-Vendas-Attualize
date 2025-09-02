@@ -17,7 +17,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import type { ClientStatus, Client } from "@/lib/types";
 import { Handshake, CheckCircle, XCircle, MoreHorizontal, ArrowLeft } from "lucide-react";
@@ -125,15 +124,6 @@ export default function VendedorDetailPage() {
               </Link>
           </Button>
           <div className="flex items-center gap-3">
-            <Avatar className="h-12 w-12">
-              <AvatarImage src={salesperson.avatar} alt={salesperson.name} />
-              <AvatarFallback>
-                {salesperson.name
-                  .split(" ")
-                  .map((n) => n[0])
-                  .join("")}
-              </AvatarFallback>
-            </Avatar>
             <div>
               <h2 className="text-3xl font-bold tracking-tight">{salesperson.name}</h2>
               <p className="text-muted-foreground">

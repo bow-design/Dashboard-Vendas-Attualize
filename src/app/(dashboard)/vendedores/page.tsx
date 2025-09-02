@@ -37,9 +37,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import type { Salesperson } from "@/lib/types";
-import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
 import { PlusCircle, MoreHorizontal } from "lucide-react";
 import { useAppContext } from "@/context/app-provider";
 import { SalespersonForm } from "@/components/salesperson-form";
@@ -108,13 +106,7 @@ export default function VendedoresPage() {
                 {salespeople.map((vendedor) => (
                   <TableRow key={vendedor.id} onClick={(e) => handleRowClick(vendedor, e)} className="cursor-pointer hover:bg-muted/20">
                       <TableCell className="font-medium">
-                          <div className="flex items-center gap-3">
-                              <Avatar className="h-9 w-9">
-                                  <AvatarImage src={vendedor.avatar} alt={vendedor.name} />
-                                  <AvatarFallback>{vendedor.name.split(" ").map((n) => n[0]).join("")}</AvatarFallback>
-                              </Avatar>
-                              {vendedor.name}
-                          </div>
+                          {vendedor.name}
                       </TableCell>
                     <TableCell>{vendedor.whatsapp}</TableCell>
                     <TableCell className="text-right">
@@ -130,7 +122,7 @@ export default function VendedoresPage() {
                             <DropdownMenuItem onSelect={() => handleOpenEditForm(vendedor)}>
                                 Editar
                             </DropdownMenuItem>
-                             <DropdownMenuItem onSelect={() => window.open(`https://wa.me/${vendedor.whatsapp}`, '_blank')}>
+                             <DropdownMenuItem onSelect={(e) => { e.preventDefault(); window.open(`https://wa.me/${vendedor.whatsapp}`, '_blank')}}>
                                 WhatsApp
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />

@@ -156,7 +156,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       whatsapp: salesperson.whatsapp,
       sales: 0,
       userId: user.uid,
-      avatar: `https://i.pravatar.cc/150?u=${salesperson.name.replace(/\s/g, '')}`
     };
 
     await addDoc(collection(db, 'salespeople'), newSalespersonData);

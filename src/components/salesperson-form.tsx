@@ -95,7 +95,9 @@ export function SalespersonForm({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px]" onInteractOutside={(e) => e.preventDefault()}>
+      <DialogContent className="sm:max-w-[425px]" onInteractOutside={(e) => {
+          if (isSubmitting) e.preventDefault();
+      }}>
          <form onSubmit={handleSubmit}>
             <DialogHeader>
               <DialogTitle>{isEditing ? "Editar Vendedor" : "Adicionar Novo Vendedor"}</DialogTitle>
