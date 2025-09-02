@@ -75,8 +75,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
             const configDoc = snapshot.docs[0];
             setCompanyConfig({ id: configDoc.id, ...configDoc.data() } as CompanyConfig);
         } else {
-            const newConfig = { userId, companyName: 'Sua Empresa' };
-            addDoc(collection(db, 'companyConfig'), newConfig);
+            // A criação do companyConfig será tratada no fluxo de signup
+            setCompanyConfig(null);
         }
     });
     
