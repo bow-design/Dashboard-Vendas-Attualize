@@ -2,11 +2,9 @@
 "use client";
 
 import { createContext, useContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
-import { monthlySales as initialMonthlySales } from '@/lib/data';
 import type { Client, ClientStatus, MonthlySale, Salesperson, CompanyConfig, AppContextType } from '@/lib/types';
-import { db, storage } from '@/lib/firebase';
-import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, Timestamp, query, where, getDocs } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { db, auth } from '@/lib/firebase';
+import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, Timestamp, query, where } from 'firebase/firestore';
 import { useAuth } from './auth-provider';
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -43,54 +41,42 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const salespeopleQuery = query(collection(db, "salespeople"), where("userId", "==", userId));
     const configQuery = query(collection(db, "companyConfig"), where("userId", "==", userId));
     
-    let clientUnsub: () => void;
-    let salespersonUnsub: () => void;
-    let configUnsub: () => void;
-
-    const fetchData = async () => {
-      try {
-        const initialClients = await getDocs(clientQuery);
-        const initialSalespeople = await getDocs(salespeopleQuery);
-        const initialConfig = await getDocs(configQuery);
-
-        setClients(initialClients.docs.map(toClient));
-        setSalespeople(initialSalespeople.docs.map(doc => ({ id: doc.id, ...doc.data() } as Salesperson)));
-        setCompanyConfig(initialConfig.docs.length > 0 ? { id: initialConfig.docs[0].id, ...initialConfig.docs[0].data() } as CompanyConfig : null);
-        
-      } catch (error) {
-        console.error("Error fetching initial data:", error);
-      } finally {
+    const clientUnsub = onSnapshot(clientQuery, 
+      (snapshot) => { 
+        setClients(snapshot.docs.map(toClient));
+        setLoading(false); // Desativa o loading principal aqui
+      }, 
+      (error) => { 
+        console.error("Error with client snapshot:", error);
         setLoading(false);
-
-        clientUnsub = onSnapshot(clientQuery, 
-          (snapshot) => { setClients(snapshot.docs.map(toClient)); }, 
-          (error) => { console.error("Error with client snapshot:", error); }
-        );
-
-        salespersonUnsub = onSnapshot(salespeopleQuery, 
-          (snapshot) => { setSalespeople(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Salesperson))); },
-          (error) => { console.error("Error with salespeople snapshot:", error); }
-        );
-
-        configUnsub = onSnapshot(configQuery, 
-          (snapshot) => { setCompanyConfig(snapshot.docs.length > 0 ? { id: snapshot.docs[0].id, ...snapshot.docs[0].data() } as CompanyConfig : null); },
-          (error) => { console.error("Error with company config snapshot:", error); }
-        );
       }
-    }
+    );
 
-    fetchData();
+    const salespersonUnsub = onSnapshot(salespeopleQuery, 
+      (snapshot) => { 
+        setSalespeople(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Salesperson))); 
+      },
+      (error) => { console.error("Error with salespeople snapshot:", error); }
+    );
+
+    const configUnsub = onSnapshot(configQuery, 
+      (snapshot) => { 
+        setCompanyConfig(snapshot.docs.length > 0 ? { id: snapshot.docs[0].id, ...snapshot.docs[0].data() } as CompanyConfig : null); 
+      },
+      (error) => { console.error("Error with company config snapshot:", error); }
+    );
 
     return () => {
-      clientUnsub?.();
-      salespersonUnsub?.();
-      configUnsub?.();
+      clientUnsub();
+      salespersonUnsub();
+      configUnsub();
     };
 
   }, [user]);
 
   const addClient = useCallback(async (clientData: Omit<Client, 'id' | 'userId' | 'date'> & { date?: Date }) => {
-    if (!user) throw new Error("Usuário não autenticado para adicionar cliente.");
+    const currentUser = auth.currentUser;
+    if (!currentUser) throw new Error("Usuário não autenticado para adicionar cliente.");
     
     const fullClientData = {
       name: clientData.name || "",
@@ -99,13 +85,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       status: clientData.status || "Negociando",
       value: clientData.value || 0,
       date: Timestamp.fromDate(clientData.date || new Date()),
-      userId: user.uid,
+      userId: currentUser.uid,
     };
     await addDoc(collection(db, 'clients'), fullClientData);
-  }, [user]);
+  }, []);
 
   const updateClient = useCallback(async (updatedClient: Client) => {
-     if (!user) throw new Error("Usuário não autenticado para atualizar cliente.");
+     const currentUser = auth.currentUser;
+     if (!currentUser) throw new Error("Usuário não autenticado para atualizar cliente.");
      const { id, ...clientData } = updatedClient;
      const docRef = doc(db, 'clients', id);
      
@@ -113,56 +100,63 @@ export function AppProvider({ children }: { children: ReactNode }) {
         ? clientData.date 
         : Timestamp.fromDate(clientData.date || new Date());
      
-     await updateDoc(docRef, { ...clientData, date: dateToUpdate, userId: user.uid });
-  }, [user]);
+     await updateDoc(docRef, { ...clientData, date: dateToUpdate, userId: currentUser.uid });
+  }, []);
 
   const deleteClient = useCallback(async (clientId: string) => {
-    if (!user) throw new Error("Usuário não autenticado para deletar cliente.");
+    const currentUser = auth.currentUser;
+    if (!currentUser) throw new Error("Usuário não autenticado para deletar cliente.");
     await deleteDoc(doc(db, 'clients', clientId));
-  }, [user]);
+  }, []);
 
   const addSalesperson = useCallback(async (salespersonData: Omit<Salesperson, 'id' | 'userId' | 'sales' | 'avatar'>) => {
-    if (!user) throw new Error("Usuário não autenticado para adicionar vendedor.");
+    const currentUser = auth.currentUser;
+    if (!currentUser) throw new Error("Usuário não autenticado para adicionar vendedor.");
     
     const newSalespersonData = {
       name: salespersonData.name,
       whatsapp: salespersonData.whatsapp,
       sales: 0,
-      userId: user.uid,
+      userId: currentUser.uid,
       avatar: ''
     };
 
     await addDoc(collection(db, 'salespeople'), newSalespersonData);
-  }, [user]);
+  }, []);
   
   const updateSalesperson = useCallback(async (salesperson: Pick<Salesperson, 'id' | 'name' | 'whatsapp'>) => {
-    if (!user) throw new Error("Usuário não autenticado para atualizar vendedor.");
+    const currentUser = auth.currentUser;
+    if (!currentUser) throw new Error("Usuário não autenticado para atualizar vendedor.");
     const { id, ...salespersonData } = salesperson;
     const docRef = doc(db, 'salespeople', id);
-    // Fetch existing data to ensure sales and avatar are not overwritten
     const existingData = salespeople.find(s => s.id === id);
     await updateDoc(docRef, { 
         ...existingData,
         ...salespersonData, 
-        userId: user.uid 
+        userId: currentUser.uid 
     });
-  }, [user, salespeople]);
+  }, [salespeople]);
 
   const deleteSalesperson = useCallback(async (salespersonId: string) => {
-    if (!user) throw new Error("Usuário não autenticado para excluir vendedor.");
+    const currentUser = auth.currentUser;
+    if (!currentUser) throw new Error("Usuário não autenticado para excluir vendedor.");
     await deleteDoc(doc(db, 'salespeople', salespersonId));
-  }, [user]);
+  }, []);
 
   const updateCompanyLogo = useCallback(async (logoFile: File) => {
-    if (!user || !companyConfig) throw new Error("Usuário ou configuração da empresa não encontrados.");
+    const currentUser = auth.currentUser;
+    if (!currentUser || !companyConfig) throw new Error("Usuário ou configuração da empresa não encontrados.");
     
-    const storageRef = ref(storage, `logos/${user.uid}/${logoFile.name}`);
+    const { ref, uploadBytes, getDownloadURL } = await import("firebase/storage");
+    const { storage } = await import("@/lib/firebase");
+    
+    const storageRef = ref(storage, `logos/${currentUser.uid}/${logoFile.name}`);
     const snapshot = await uploadBytes(storageRef, logoFile);
     const logoUrl = await getDownloadURL(snapshot.ref);
 
     const docRef = doc(db, 'companyConfig', companyConfig.id);
     await updateDoc(docRef, { logoUrl });
-  }, [user, companyConfig]);
+  }, [companyConfig]);
 
   const salespeopleWithSales = useMemo(() => {
     const salesMap = salespeople.reduce((acc, s) => {
@@ -184,10 +178,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [salespeopleWithSales]);
   
   const monthlySales = useMemo(() => {
-    const newMonthlySales = initialMonthlySales.map(m => ({ ...m, total: 0 }));
+    const { monthlySales: initialMonthlySales } = require('@/lib/data');
+    const newMonthlySales = initialMonthlySales.map((m: MonthlySale) => ({ ...m, total: 0 }));
     clients.forEach(client => {
       if (client.status === 'Fechado') {
-        const date = client.date instanceof Timestamp ? client.date.toDate() : client.date;
+        const date = client.date; // Já é um objeto Date
         const monthIndex = date.getMonth();
         if(newMonthlySales[monthIndex]) {
           newMonthlySales[monthIndex].total += client.value;
@@ -203,9 +198,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const currentYear = now.getFullYear();
     const counts: Record<ClientStatus, number> = { "Negociando": 0, "Fechado": 0, "Desistiu": 0, "Não respondeu": 0 };
     clients.forEach(client => {
-      const date = client.date instanceof Timestamp ? client.date.toDate() : client.date;
+      const date = client.date; // Já é um objeto Date
       if(date.getFullYear() === currentYear && date.getMonth() === currentMonth) {
-        counts[client.status]++;
+        if(counts[client.status] !== undefined) {
+          counts[client.status]++;
+        }
       }
     });
     return counts;
@@ -213,9 +210,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const getClientsBySalesperson = useCallback((salespersonName: string) => {
     return clients.filter(c => c.salesperson === salespersonName).sort((a, b) => {
-      const dateA = a.date instanceof Timestamp ? a.date.toDate() : a.date;
-      const dateB = b.date instanceof Timestamp ? b.date.toDate() : b.date;
-      return dateB.getTime() - dateA.getTime();
+      return b.date.getTime() - a.date.getTime();
     });
   }, [clients]);
 
@@ -227,9 +222,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     clients.forEach(client => {
       if (client.salesperson === salespersonName) {
-        const date = client.date instanceof Timestamp ? client.date.toDate() : client.date;
+        const date = client.date;
         if(date.getFullYear() === currentYear && date.getMonth() === currentMonth) {
-          counts[client.status]++;
+          if(counts[client.status] !== undefined) {
+            counts[client.status]++;
+          }
         }
       }
     });

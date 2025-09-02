@@ -1,3 +1,4 @@
+
 "use client";
 
 import { AppSidebar } from "@/components/layout/app-sidebar";
@@ -21,7 +22,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
 
   if (authLoading || appLoading || !user) {
     return (
-      <div className="flex h-screen w-full items-center justify-center space-x-4">
+      <div className="flex h-screen w-full items-center justify-center space-x-4 bg-background">
         <Skeleton className="h-12 w-12 rounded-full" />
         <div className="space-y-2">
           <Skeleton className="h-4 w-[250px]" />
@@ -38,7 +39,6 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
     </SidebarProvider>
   );
 }
-
 
 export default function DashboardLayout({
   children,
