@@ -1,0 +1,143 @@
+"use client";
+
+import { useState, ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import type { Client, ClientStatus } from "@/lib/types";
+import { vendedores } from "@/lib/data";
+
+interface ClientFormDialogProps {
+  client?: Client;
+  trigger?: ReactNode;
+  children?: ReactNode;
+  onClientAdded?: (client: Client) => void;
+  onClientUpdated?: (client: Client) => void;
+}
+
+export function ClientFormDialog({ client, trigger, children, onClientAdded, onClientUpdated }: ClientFormDialogProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [name, setName] = useState(client?.name || "");
+  const [city, setCity] = useState(client?.city || "");
+  const [salesperson, setSalesperson] = useState(client?.salesperson || "");
+  const [status, setStatus] = useState<ClientStatus>(client?.status || "Negociando");
+
+  const isEditing = !!client;
+
+  const resetForm = () => {
+    if (!isEditing) {
+      setName("");
+      setCity("");
+      setSalesperson("");
+      setStatus("Negociando");
+    }
+  };
+
+  const handleSubmit = () => {
+    const clientData: Client = {
+      id: client?.id || Date.now(),
+      name,
+      city,
+      salesperson,
+      status,
+    };
+
+    if (isEditing) {
+      onClientUpdated?.(clientData);
+    } else {
+      onClientAdded?.(clientData);
+    }
+    setIsOpen(false);
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => {
+        setIsOpen(open);
+        if (!open) {
+            resetForm();
+        }
+    }}>
+      <DialogTrigger asChild>
+        {trigger || children}
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-[425px]">
+        <DialogHeader>
+          <DialogTitle>{isEditing ? "Editar Cliente" : "Adicionar Novo Cliente"}</DialogTitle>
+          <DialogDescription>
+            {isEditing ? "Atualize os dados do cliente." : "Preencha os dados para cadastrar um novo cliente."}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-4 py-4">
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="name" className="text-right">
+              Nome
+            </Label>
+            <Input
+              id="name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="col-span-3"
+              placeholder="Nome do cliente"
+            />
+          </div>
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="city" className="text-right">
+              Cidade
+            </Label>
+            <Input
+              id="city"
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              className="col-span-3"
+              placeholder="Cidade do cliente"
+            />
+          </div>
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="salesperson" className="text-right">
+              Vendedor
+            </Label>
+            <Select value={salesperson} onValueChange={setSalesperson}>
+                <SelectTrigger className="col-span-3">
+                    <SelectValue placeholder="Selecione um vendedor" />
+                </SelectTrigger>
+                <SelectContent>
+                    {vendedores.map(v => (
+                        <SelectItem key={v.name} value={v.name}>{v.name}</SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+          </div>
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="status" className="text-right">
+              Situação
+            </Label>
+             <Select value={status} onValueChange={(value) => setStatus(value as ClientStatus)}>
+                <SelectTrigger className="col-span-3">
+                    <SelectValue placeholder="Selecione a situação" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="Negociando">Negociando</SelectItem>
+                    <SelectItem value="Fechado">Fechado</SelectItem>
+                    <SelectItem value="Desistiu">Desistiu</SelectItem>
+                    <SelectItem value="Não respondeu">Não respondeu</SelectItem>
+                </SelectContent>
+            </Select>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button onClick={handleSubmit}>{isEditing ? "Salvar Alterações" : "Adicionar Cliente"}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

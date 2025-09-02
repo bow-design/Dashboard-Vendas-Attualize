@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useParams } from "next/navigation";
 import {
   Card,
@@ -18,7 +19,7 @@ import {
 } from "@/components/ui/table";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { clients, vendedores } from "@/lib/data";
+import { clients as initialClients, vendedores } from "@/lib/data";
 import type { Salesperson, Client, ClientStatus } from "@/lib/types";
 import { Handshake, CheckCircle, XCircle, MoreHorizontal } from "lucide-react";
 import Link from "next/link";
@@ -32,14 +33,19 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+} from "@/components/ui/dropdown-menu";
+import { ClientFormDialog } from "@/components/client-form-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+
 
 export default function VendedorDetailPage() {
   const params = useParams();
   const name = decodeURIComponent(params.name as string);
 
   const salesperson = vendedores.find((v) => v.name === name);
-  const salespersonClients = clients.filter((c) => c.salesperson === name);
+  const [salespersonClients, setSalespersonClients] = useState<Client[]>(
+    initialClients.filter((c) => c.salesperson === name)
+  );
 
   if (!salesperson) {
     return (
@@ -47,6 +53,14 @@ export default function VendedorDetailPage() {
         <p>Vendedor não encontrado.</p>
       </div>
     );
+  }
+  
+  const handleClientUpdated = (client: Client) => {
+    setSalespersonClients(salespersonClients.map(c => c.id === client.id ? client : c));
+  }
+
+  const handleClientDeleted = (clientId: number) => {
+    setSalespersonClients(salespersonClients.filter(c => c.id !== clientId));
   }
 
   const getStatusCounts = (clients: Client[]) => {
@@ -159,7 +173,7 @@ export default function VendedorDetailPage() {
             </TableHeader>
             <TableBody>
               {salespersonClients.map((client) => (
-                <TableRow key={client.name}>
+                <TableRow key={client.id}>
                   <TableCell className="font-medium">{client.name}</TableCell>
                   <TableCell>{client.city}</TableCell>
                   <TableCell>
@@ -175,12 +189,32 @@ export default function VendedorDetailPage() {
                           <MoreHorizontal className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Ações</DropdownMenuLabel>
-                        <DropdownMenuItem>Editar</DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem className="text-destructive">Excluir</DropdownMenuItem>
-                      </DropdownMenuContent>
+                       <DropdownMenuContent align="end">
+                          <DropdownMenuLabel>Ações</DropdownMenuLabel>
+                           <ClientFormDialog
+                              client={client}
+                              onClientUpdated={handleClientUpdated}
+                              trigger={<DropdownMenuItem onSelect={(e) => e.preventDefault()}>Editar</DropdownMenuItem>}
+                           />
+                          <DropdownMenuSeparator />
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>Excluir</DropdownMenuItem>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Essa ação não pode ser desfeita. Isso excluirá permanentemente o cliente.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => handleClientDeleted(client.id)}>Excluir</AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>
                 </TableRow>

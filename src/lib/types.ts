@@ -1,6 +1,7 @@
 export type ClientStatus = "Negociando" | "Fechado" | "Desistiu" | "Não respondeu";
 
 export interface Client {
+  id: number;
   name: string;
   salesperson: string;
   city: string;

@@ -1,14 +1,14 @@
 import type { Client, MonthlySale, Salesperson } from './types';
 
 export const clients: Client[] = [
-  { name: 'Construtora Alfa', salesperson: 'João Silva', city: 'São Paulo', status: 'Fechado' },
-  { name: 'Arquiteto & Cia', salesperson: 'Maria Oliveira', city: 'Rio de Janeiro', status: 'Negociando' },
-  { name: 'Engenharia Beta', salesperson: 'Carlos Pereira', city: 'Belo Horizonte', status: 'Negociando' },
-  { name: 'Reforma Total', salesperson: 'Ana Costa', city: 'São Paulo', status: 'Desistiu' },
-  { name: 'Casa dos Sonhos', salesperson: 'Lucas Santos', city: 'Curitiba', status: 'Não respondeu' },
-  { name: 'Projeto Moderno', salesperson: 'João Silva', city: 'Porto Alegre', status: 'Fechado' },
-  { name: 'Studio Design', salesperson: 'Maria Oliveira', city: 'São Paulo', status: 'Negociando' },
-  { name: 'Construir Bem', salesperson: 'Carlos Pereira', city: 'Salvador', status: 'Fechado' },
+  { id: 1, name: 'Construtora Alfa', salesperson: 'João Silva', city: 'São Paulo', status: 'Fechado' },
+  { id: 2, name: 'Arquiteto & Cia', salesperson: 'Maria Oliveira', city: 'Rio de Janeiro', status: 'Negociando' },
+  { id: 3, name: 'Engenharia Beta', salesperson: 'Carlos Pereira', city: 'Belo Horizonte', status: 'Negociando' },
+  { id: 4, name: 'Reforma Total', salesperson: 'Ana Costa', city: 'São Paulo', status: 'Desistiu' },
+  { id: 5, name: 'Casa dos Sonhos', salesperson: 'Lucas Santos', city: 'Curitiba', status: 'Não respondeu' },
+  { id: 6, name: 'Projeto Moderno', salesperson: 'João Silva', city: 'Porto Alegre', status: 'Fechado' },
+  { id: 7, name: 'Studio Design', salesperson: 'Maria Oliveira', city: 'São Paulo', status: 'Negociando' },
+  { id: 8, name: 'Construir Bem', salesperson: 'Carlos Pereira', city: 'Salvador', status: 'Fechado' },
 ];
 
 export const topSalespeople: Salesperson[] = [

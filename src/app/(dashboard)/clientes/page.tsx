@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   Table,
   TableBody,
@@ -12,7 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
-import { clients, vendedores } from "@/lib/data";
+import { clients as initialClients, vendedores } from "@/lib/data";
 import type { Client, ClientStatus } from "@/lib/types";
 import { MoreHorizontal, PlusCircle } from "lucide-react";
 import {
@@ -22,9 +23,12 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+} from "@/components/ui/dropdown-menu";
+import { ClientFormDialog } from "@/components/client-form-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
 export default function ClientesPage() {
+  const [clients, setClients] = useState<Client[]>(initialClients);
 
   const getStatusVariant = (status: ClientStatus) => {
     switch (status) {
@@ -41,25 +45,39 @@ export default function ClientesPage() {
     }
   };
 
-    const getSalespersonWhatsapp = (name: string) => {
-        const salesperson = vendedores.find(v => v.name === name);
-        return salesperson ? salesperson.whatsapp : '';
-    }
+  const getSalespersonWhatsapp = (name: string) => {
+    const salesperson = vendedores.find((v) => v.name === name);
+    return salesperson ? salesperson.whatsapp : "";
+  };
+
+  const handleClientAdded = (client: Client) => {
+    setClients([...clients, client]);
+  }
+
+  const handleClientUpdated = (client: Client) => {
+    setClients(clients.map(c => c.id === client.id ? client : c));
+  }
+
+  const handleClientDeleted = (clientId: number) => {
+    setClients(clients.filter(c => c.id !== clientId));
+  }
 
   return (
     <div className="flex-1 p-4 md:p-8 space-y-4">
-        <div className="flex justify-between items-center">
-            <div>
-            <h2 className="text-3xl font-bold tracking-tight">Clientes</h2>
-            <p className="text-muted-foreground">
-                Gerencie todos os seus clientes.
-            </p>
-            </div>
-            <Button>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                Adicionar Cliente
-            </Button>
+      <div className="flex justify-between items-center">
+        <div>
+          <h2 className="text-3xl font-bold tracking-tight">Clientes</h2>
+          <p className="text-muted-foreground">
+            Gerencie todos os seus clientes.
+          </p>
         </div>
+        <ClientFormDialog onClientAdded={handleClientAdded}>
+          <Button>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Adicionar Cliente
+          </Button>
+        </ClientFormDialog>
+      </div>
       <Card>
         <CardHeader>
           <CardTitle>Todos os Clientes</CardTitle>
@@ -79,47 +97,79 @@ export default function ClientesPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {clients.map((client, index) => {
+              {clients.map((client) => {
                 const whatsapp = getSalespersonWhatsapp(client.salesperson);
                 return (
-                    <TableRow key={index}>
+                  <TableRow key={client.id}>
                     <TableCell className="font-medium">{client.name}</TableCell>
                     <TableCell>
-                        <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2">
                         {client.salesperson}
                         {whatsapp && (
-                            <Button variant="ghost" size="icon" className="h-7 w-7" asChild>
-                            <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer">
-                                <WhatsappIcon className="h-4 w-4 text-green-500" />
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7"
+                            asChild
+                          >
+                            <a
+                              href={`https://wa.me/${whatsapp}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              <WhatsappIcon className="h-4 w-4 text-green-500" />
                             </a>
-                            </Button>
+                          </Button>
                         )}
-                        </div>
+                      </div>
                     </TableCell>
                     <TableCell>{client.city}</TableCell>
                     <TableCell>
-                        <Badge variant={getStatusVariant(client.status)} className="capitalize">
+                      <Badge
+                        variant={getStatusVariant(client.status)}
+                        className="capitalize"
+                      >
                         {client.status}
-                        </Badge>
+                      </Badge>
                     </TableCell>
                     <TableCell className="text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 w-8 p-0">
-                          <span className="sr-only">Abrir menu</span>
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Ações</DropdownMenuLabel>
-                        <DropdownMenuItem>Editar</DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem className="text-destructive">Excluir</DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                    </TableRow>
-                )
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" className="h-8 w-8 p-0">
+                            <span className="sr-only">Abrir menu</span>
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuLabel>Ações</DropdownMenuLabel>
+                           <ClientFormDialog
+                              client={client}
+                              onClientUpdated={handleClientUpdated}
+                              trigger={<DropdownMenuItem onSelect={(e) => e.preventDefault()}>Editar</DropdownMenuItem>}
+                           />
+                          <DropdownMenuSeparator />
+                           <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>Excluir</DropdownMenuItem>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Essa ação não pode ser desfeita. Isso excluirá permanentemente o cliente.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => handleClientDeleted(client.id)}>Excluir</AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                );
               })}
             </TableBody>
           </Table>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   Table,
   TableBody,
@@ -12,8 +13,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
-import { clients, vendedores } from "@/lib/data";
-import type { ClientStatus } from "@/lib/types";
+import { clients as initialClients, vendedores } from "@/lib/data";
+import type { Client, ClientStatus } from "@/lib/types";
 import { MoreHorizontal } from "lucide-react";
 import {
   DropdownMenu,
@@ -23,8 +24,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { ClientFormDialog } from "../client-form-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "../ui/alert-dialog";
 
 export function ClientList() {
+  const [clients, setClients] = useState<Client[]>(initialClients);
+
   const getStatusVariant = (status: ClientStatus) => {
     switch (status) {
       case "Fechado":
@@ -43,6 +48,14 @@ export function ClientList() {
   const getSalespersonWhatsapp = (name: string) => {
     const salesperson = vendedores.find(v => v.name === name);
     return salesperson ? salesperson.whatsapp : '';
+  }
+
+  const handleClientUpdated = (client: Client) => {
+    setClients(clients.map(c => c.id === client.id ? client : c));
+  }
+
+  const handleClientDeleted = (clientId: number) => {
+    setClients(clients.filter(c => c.id !== clientId));
   }
 
   return (
@@ -65,10 +78,10 @@ export function ClientList() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {clients.map((client, index) => {
+            {clients.map((client) => {
               const whatsapp = getSalespersonWhatsapp(client.salesperson);
               return (
-                <TableRow key={index} className="border-border/50">
+                <TableRow key={client.id} className="border-border/50">
                   <TableCell className="font-medium">{client.name}</TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
@@ -98,9 +111,29 @@ export function ClientList() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Ações</DropdownMenuLabel>
-                        <DropdownMenuItem>Editar</DropdownMenuItem>
+                        <ClientFormDialog
+                          client={client}
+                          onClientUpdated={handleClientUpdated}
+                          trigger={<DropdownMenuItem onSelect={(e) => e.preventDefault()}>Editar</DropdownMenuItem>}
+                        />
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem className="text-destructive">Excluir</DropdownMenuItem>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>Excluir</DropdownMenuItem>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Essa ação não pode ser desfeita. Isso excluirá permanentemente o cliente.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => handleClientDeleted(client.id)}>Excluir</AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>
