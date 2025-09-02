@@ -13,7 +13,7 @@ export function TopSalespeople() {
   };
 
   return (
-    <Card className="bg-gradient-to-br from-orange-500/20 to-orange-700/10">
+    <Card className="bg-gradient-to-br from-orange-400 to-orange-600">
       <CardHeader className="flex flex-row items-center gap-2">
         <BarChart2 className="h-5 w-5 text-primary" />
         <CardTitle className="text-base font-bold">TOP VENDEDORES</CardTitle>
