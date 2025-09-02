@@ -11,6 +11,7 @@ export interface Salesperson {
   name: string;
   avatar: string;
   sales: number;
+  whatsapp: string;
 }
 
 export interface MonthlySale {

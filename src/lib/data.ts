@@ -12,11 +12,17 @@ export const clients: Client[] = [
 ];
 
 export const topSalespeople: Salesperson[] = [
-    { name: 'Carla Ferreira', avatar: '/avatars/01.png', sales: 2646302 },
-    { name: 'Julio Lima', avatar: '/avatars/02.png', sales: 1955537 },
-    { name: 'Gustavo Gomes', avatar: '/avatars/03.png', sales: 1303719 },
-    { name: 'Ana Costa', avatar: '/avatars/04.png', sales: 950123 },
-    { name: 'Lucas Santos', avatar: '/avatars/05.png', sales: 850432 },
+    { name: 'Carla Ferreira', avatar: '/avatars/01.png', sales: 2646302, whatsapp: '5511987654321' },
+    { name: 'Julio Lima', avatar: '/avatars/02.png', sales: 1955537, whatsapp: '5521987654322' },
+    { name: 'Gustavo Gomes', avatar: '/avatars/03.png', sales: 1303719, whatsapp: '5531987654323' },
+    { name: 'Ana Costa', avatar: '/avatars/04.png', sales: 950123, whatsapp: '5511987654324' },
+    { name: 'Lucas Santos', avatar: '/avatars/05.png', sales: 850432, whatsapp: '5541987654325' },
+];
+
+export const vendedores: Salesperson[] = [
+    { name: 'João Silva', avatar: '/avatars/06.png', sales: 1500000, whatsapp: '5511999998888' },
+    { name: 'Maria Oliveira', avatar: '/avatars/07.png', sales: 1200000, whatsapp: '5521988887777' },
+    ...topSalespeople
 ];
 
 export const monthlySales: MonthlySale[] = [
@@ -33,4 +39,3 @@ export const monthlySales: MonthlySale[] = [
     { month: 'nov', total: 1900000 },
     { month: 'dez', total: 1500000 },
   ];
-  
