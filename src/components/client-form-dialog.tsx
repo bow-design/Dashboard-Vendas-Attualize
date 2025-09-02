@@ -25,14 +25,14 @@ import { Timestamp } from "firebase/firestore";
 
 interface ClientFormDialogProps {
   client?: Omit<Client, 'userId'>;
-  children?: ReactNode;
   onClientAdded?: (client: Omit<Client, 'id' | 'date' | 'userId'> & { date?: Date }) => void;
   onClientUpdated?: (client: Omit<Client, 'userId'>) => void;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }
 
-export function ClientFormDialog({ client, children, onClientAdded, onClientUpdated }: ClientFormDialogProps) {
-  const { salespeople, addClient, updateClient } = useAppContext();
-  const [isOpen, setIsOpen] = useState(false);
+export function ClientFormDialog({ open, onOpenChange, client, onClientAdded, onClientUpdated }: ClientFormDialogProps) {
+  const { salespeople } = useAppContext();
   const [name, setName] = useState("");
   const [city, setCity] = useState("");
   const [salesperson, setSalesperson] = useState("");
@@ -43,7 +43,7 @@ export function ClientFormDialog({ client, children, onClientAdded, onClientUpda
   const isEditing = !!client;
 
   useEffect(() => {
-    if (client && isOpen) {
+    if (client && open) {
       setName(client.name || "");
       setCity(client.city || "");
       setSalesperson(client.salesperson || "");
@@ -56,22 +56,23 @@ export function ClientFormDialog({ client, children, onClientAdded, onClientUpda
         setDate(clientDate);
       }
     }
-  }, [client, isOpen]);
+     if (!client) {
+      resetForm();
+    }
+  }, [client, open]);
 
   const resetForm = () => {
-    if (!isEditing) {
-      setName("");
-      setCity("");
-      setSalesperson("");
-      setStatus("Negociando");
-      setValue(0);
-      setDate(new Date());
-    }
+    setName("");
+    setCity("");
+    setSalesperson("");
+    setStatus("Negociando");
+    setValue(0);
+    setDate(new Date());
   };
 
   const handleSubmit = () => {
-    if (isEditing && client && updateClient) {
-      updateClient({
+    if (isEditing && client && onClientUpdated) {
+      onClientUpdated({
         id: client.id,
         name,
         city,
@@ -80,7 +81,7 @@ export function ClientFormDialog({ client, children, onClientAdded, onClientUpda
         value: Number(value) || 0,
         date: date || new Date(),
       });
-    } else if (onClientAdded) {
+    } else if (!isEditing && onClientAdded) {
       onClientAdded({
         name,
         city,
@@ -90,20 +91,12 @@ export function ClientFormDialog({ client, children, onClientAdded, onClientUpda
         date: date || new Date(),
       });
     }
-    setIsOpen(false);
+    onOpenChange(false);
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => {
-        setIsOpen(open);
-        if (!open) {
-            resetForm();
-        }
-    }}>
-      <DialogTrigger asChild>
-        {children}
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[425px]" onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>{isEditing ? "Editar Cliente" : "Adicionar Novo Cliente"}</DialogTitle>
           <DialogDescription>
