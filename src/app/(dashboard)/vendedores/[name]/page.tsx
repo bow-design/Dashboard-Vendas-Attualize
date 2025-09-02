@@ -35,7 +35,7 @@ import {
 import { ClientFormDialog } from "@/components/client-form-dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useAppContext } from "@/context/app-provider";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function VendedorDetailPage() {
   const params = useParams();
@@ -172,6 +172,7 @@ export default function VendedorDetailPage() {
               <TableRow>
                 <TableHead>Cliente</TableHead>
                 <TableHead>Cidade</TableHead>
+                <TableHead>Valor</TableHead>
                 <TableHead>Situação</TableHead>
                 <TableHead className="text-right">Ações</TableHead>
               </TableRow>
@@ -181,6 +182,12 @@ export default function VendedorDetailPage() {
                 <TableRow key={client.id}>
                   <TableCell className="font-medium">{client.name}</TableCell>
                   <TableCell>{client.city}</TableCell>
+                   <TableCell>
+                      {new Intl.NumberFormat("pt-BR", {
+                        style: "currency",
+                        currency: "BRL",
+                      }).format(client.value)}
+                    </TableCell>
                   <TableCell>
                     <Badge variant={getStatusVariant(client.status)} className="capitalize">
                       {client.status}

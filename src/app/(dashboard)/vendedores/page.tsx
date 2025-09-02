@@ -32,7 +32,6 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import type { Salesperson } from "@/lib/types";
 import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
-import Link from "next/link";
 import { PlusCircle, User as UserIcon } from "lucide-react";
 import { useAppContext } from "@/context/app-provider";
 
@@ -63,10 +62,9 @@ export default function VendedoresPage() {
 
   const handleAddSalesperson = () => {
     if (newSalespersonName.trim() && newSalespersonWhatsapp.trim()) {
-      const newSalesperson: Salesperson = {
+      const newSalesperson: Omit<Salesperson, 'sales'> = {
         name: newSalespersonName,
         avatar: newSalespersonAvatar || `https://i.pravatar.cc/40?u=${newSalespersonName}`,
-        sales: 0,
         whatsapp: newSalespersonWhatsapp,
       };
       addSalesperson(newSalesperson);

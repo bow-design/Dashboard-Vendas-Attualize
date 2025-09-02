@@ -1,7 +1,7 @@
 "use client";
 
-import { createContext, useContext, useState, ReactNode } from 'react';
-import { clients as initialClients, vendedores as initialVendedores, topSalespeople as initialTopSalespeople } from '@/lib/data';
+import { createContext, useContext, useState, ReactNode, useEffect } from 'react';
+import { clients as initialClients, vendedores as initialVendedores } from '@/lib/data';
 import type { Client, Salesperson } from '@/lib/types';
 
 interface AppContextType {
@@ -11,7 +11,7 @@ interface AppContextType {
   addClient: (client: Omit<Client, 'id'>) => void;
   updateClient: (updatedClient: Client) => void;
   deleteClient: (clientId: number) => void;
-  addSalesperson: (salesperson: Salesperson) => void;
+  addSalesperson: (salesperson: Omit<Salesperson, 'sales'>) => void;
   getClientsBySalesperson: (salespersonName: string) => Client[];
 }
 
@@ -20,7 +20,36 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 export function AppProvider({ children }: { children: ReactNode }) {
   const [clients, setClients] = useState<Client[]>(initialClients);
   const [salespeople, setSalespeople] = useState<Salesperson[]>(initialVendedores);
-  const [topSalespeople, setTopSalespeople] = useState<Salesperson[]>(initialTopSalespeople);
+  const [topSalespeople, setTopSalespeople] = useState<Salesperson[]>([]);
+
+  const calculateSales = (allClients: Client[], allSalespeople: Salesperson[]) => {
+      const salesMap = allSalespeople.reduce((acc, s) => {
+          acc[s.name] = 0;
+          return acc;
+      }, {} as Record<string, number>);
+      
+      allClients.forEach(client => {
+          if (client.status === 'Fechado' && salesMap.hasOwnProperty(client.salesperson)) {
+              salesMap[client.salesperson] += client.value;
+          }
+      });
+      
+      const updatedSalespeople = allSalespeople.map(s => ({
+          ...s,
+          sales: salesMap[s.name] || 0,
+      }));
+
+      return updatedSalespeople;
+  }
+  
+  useEffect(() => {
+    const updatedSalespeople = calculateSales(clients, salespeople);
+    setSalespeople(updatedSalespeople);
+    
+    const sorted = [...updatedSalespeople].sort((a, b) => b.sales - a.sales);
+    setTopSalespeople(sorted);
+  }, [clients]);
+  
 
   const addClient = (client: Omit<Client, 'id'>) => {
     setClients(prevClients => [...prevClients, { ...client, id: Date.now() }]);
@@ -34,18 +63,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setClients(prevClients => prevClients.filter(c => c.id !== clientId));
   };
 
-  const addSalesperson = (salesperson: Salesperson) => {
-    setSalespeople(prev => [...prev, salesperson]);
-    // NOTE: In a real scenario, top salespeople would be calculated.
-    // For this prototype, we'll just add them to the general list.
+  const addSalesperson = (salesperson: Omit<Salesperson, 'sales'>) => {
+    setSalespeople(prev => [...prev, {...salesperson, sales: 0}]);
   };
 
   const getClientsBySalesperson = (salespersonName: string) => {
-    return clients.filter(c => c.salesperson === salespersonName);
+    return clients.filter(c => c.salesperson === salespersonName).sort((a, b) => b.id - a.id);
   };
-
-  // Here you could add logic to recalculate top salespeople based on client data
-  // For now, it remains static as per the project's current scope.
 
   const value = {
     clients,

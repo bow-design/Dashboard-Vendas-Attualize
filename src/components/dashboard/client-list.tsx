@@ -68,6 +68,7 @@ export function ClientList() {
               <TableHead>Cliente</TableHead>
               <TableHead>Vendedor</TableHead>
               <TableHead>Cidade</TableHead>
+              <TableHead>Valor</TableHead>
               <TableHead>Situação</TableHead>
               <TableHead className="text-right">Ações</TableHead>
             </TableRow>
@@ -91,6 +92,12 @@ export function ClientList() {
                     </div>
                   </TableCell>
                   <TableCell>{client.city}</TableCell>
+                   <TableCell>
+                      {new Intl.NumberFormat("pt-BR", {
+                        style: "currency",
+                        currency: "BRL",
+                      }).format(client.value)}
+                    </TableCell>
                   <TableCell>
                     <Badge variant={getStatusVariant(client.status)} className="capitalize">
                       {client.status}

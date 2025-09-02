@@ -32,6 +32,7 @@ export function ClientFormDialog({ client, trigger, children, onClientAdded, onC
   const [city, setCity] = useState(client?.city || "");
   const [salesperson, setSalesperson] = useState(client?.salesperson || "");
   const [status, setStatus] = useState<ClientStatus>(client?.status || "Negociando");
+  const [value, setValue] = useState(client?.value || 0);
 
   const isEditing = !!client;
 
@@ -41,26 +42,22 @@ export function ClientFormDialog({ client, trigger, children, onClientAdded, onC
       setCity("");
       setSalesperson("");
       setStatus("Negociando");
+      setValue(0);
     }
   };
 
   const handleSubmit = () => {
+    const clientData = {
+      name,
+      city,
+      salesperson,
+      status,
+      value: Number(value) || 0,
+    };
+
     if (isEditing && client) {
-      const clientData: Client = {
-        ...client,
-        name,
-        city,
-        salesperson,
-        status,
-      };
-      onClientUpdated?.(clientData);
+      onClientUpdated?.({ ...client, ...clientData });
     } else {
-       const clientData: Omit<Client, 'id'> = {
-        name,
-        city,
-        salesperson,
-        status,
-      };
       onClientAdded?.(clientData);
     }
     setIsOpen(false);
@@ -106,6 +103,19 @@ export function ClientFormDialog({ client, trigger, children, onClientAdded, onC
               onChange={(e) => setCity(e.target.value)}
               className="col-span-3"
               placeholder="Cidade do cliente"
+            />
+          </div>
+           <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="value" className="text-right">
+              Valor
+            </Label>
+            <Input
+              id="value"
+              type="number"
+              value={value}
+              onChange={(e) => setValue(Number(e.target.value))}
+              className="col-span-3"
+              placeholder="Valor da venda"
             />
           </div>
           <div className="grid grid-cols-4 items-center gap-4">
