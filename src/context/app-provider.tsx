@@ -174,7 +174,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
 
   const addSalesperson = async (salesperson: Omit<Salesperson, 'sales'| 'id' | 'userId' | 'avatar'>) => {
-    if (!user) return;
+    if (!user) {
+      throw new Error("Usuário não autenticado.");
+    }
     
     const newSalespersonData = {
       name: salesperson.name,
