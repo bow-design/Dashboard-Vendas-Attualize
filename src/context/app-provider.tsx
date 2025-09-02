@@ -19,7 +19,7 @@ interface AppContextType {
   addClient: (client: Omit<Client, 'id' | 'date' | 'userId'> & { date?: Date }) => Promise<void>;
   updateClient: (updatedClient: Omit<Client, 'date'> & { date?: Date | Timestamp }) => Promise<void>;
   deleteClient: (clientId: string) => Promise<void>;
-  addSalesperson: (salesperson: Omit<Salesperson, 'sales' | 'id' | 'userId' | 'avatar'>, avatarFile: File | null) => Promise<void>;
+  addSalesperson: (salesperson: Omit<Salesperson, 'sales' | 'id' | 'userId' | 'avatar'>) => Promise<void>;
   updateCompanyLogo: (logoFile: File) => Promise<void>;
   getClientsBySalesperson: (salespersonName: string) => Client[];
   getNewClientsThisMonthBySalesperson: (salespersonName: string) => Record<ClientStatus, number>;
@@ -173,16 +173,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await deleteDoc(doc(db, 'clients', clientId));
   };
 
-  const addSalesperson = async (salesperson: Omit<Salesperson, 'sales'| 'id' | 'userId' | 'avatar'>, avatarFile: File | null) => {
+  const addSalesperson = async (salesperson: Omit<Salesperson, 'sales'| 'id' | 'userId' | 'avatar'>) => {
     if (!user) return;
-    let avatarUrl = `https://i.pravatar.cc/150?u=${salesperson.name}`;
+    const avatarUrl = `https://i.pravatar.cc/150?u=${salesperson.name.replace(/\s/g, '')}`;
 
-    if (avatarFile) {
-        const storageRef = ref(storage, `avatars/${user.uid}/${avatarFile.name}-${Date.now()}`);
-        const snapshot = await uploadBytes(storageRef, avatarFile);
-        avatarUrl = await getDownloadURL(snapshot.ref);
-    }
-    
     await addDoc(collection(db, 'salespeople'), { 
         ...salesperson, 
         sales: 0, 

@@ -42,28 +42,12 @@ export default function VendedoresPage() {
   const { toast } = useToast();
   const [newSalespersonName, setNewSalespersonName] = useState("");
   const [newSalespersonWhatsapp, setNewSalespersonWhatsapp] = useState("");
-  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
-  const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const handleAvatarChange = (e: ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      setAvatarFile(file);
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setAvatarPreview(reader.result as string);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
 
   const resetForm = () => {
     setNewSalespersonName("");
     setNewSalespersonWhatsapp("");
-    setAvatarPreview(null);
-    setAvatarFile(null);
   }
 
   const handleAddSalesperson = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -75,7 +59,7 @@ export default function VendedoresPage() {
           name: newSalespersonName,
           whatsapp: newSalespersonWhatsapp,
         };
-        await addSalesperson(newSalespersonData, avatarFile);
+        await addSalesperson(newSalespersonData);
         toast({
           title: "Sucesso!",
           description: "Novo vendedor adicionado.",
@@ -87,7 +71,7 @@ export default function VendedoresPage() {
         toast({
           variant: "destructive",
           title: "Erro ao adicionar vendedor",
-          description: "Não foi possível fazer o upload da imagem ou salvar os dados. Tente novamente.",
+          description: "Não foi possível salvar os dados. Tente novamente.",
         });
       } finally {
         setIsSubmitting(false);
@@ -132,29 +116,6 @@ export default function VendedoresPage() {
             </DialogHeader>
             <form onSubmit={handleAddSalesperson}>
               <div className="grid gap-4 py-4">
-                <div className="flex flex-col items-center gap-4">
-                  <Label htmlFor="avatar-upload" className="cursor-pointer">
-                    <Avatar className="h-24 w-24">
-                      {avatarPreview ? (
-                        <AvatarImage src={avatarPreview} alt="Avatar do Vendedor" />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center bg-muted rounded-full">
-                          <UserIcon className="h-12 w-12 text-muted-foreground" />
-                        </div>
-                      )}
-                      <AvatarFallback>
-                        {newSalespersonName
-                          .split(" ")
-                          .map((n) => n[0])
-                          .join("")}
-                      </AvatarFallback>
-                    </Avatar>
-                  </Label>
-                  <Input id="avatar-upload" type="file" onChange={handleAvatarChange} className="hidden" accept="image/*" />
-                  <Label htmlFor="avatar-upload" className="text-sm text-primary underline-offset-4 hover:underline cursor-pointer">
-                      Fazer upload de imagem
-                  </Label>
-                </div>
                 <div className="grid grid-cols-4 items-center gap-4">
                   <Label htmlFor="name" className="text-right">
                     Nome
