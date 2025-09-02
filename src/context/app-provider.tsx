@@ -1,13 +1,14 @@
 "use client";
 
 import { createContext, useContext, useState, ReactNode, useEffect } from 'react';
-import { clients as initialClients, vendedores as initialVendedores } from '@/lib/data';
-import type { Client, Salesperson } from '@/lib/types';
+import { clients as initialClients, vendedores as initialVendedores, monthlySales as initialMonthlySales } from '@/lib/data';
+import type { Client, MonthlySale, Salesperson } from '@/lib/types';
 
 interface AppContextType {
   clients: Client[];
   salespeople: Salesperson[];
   topSalespeople: Salesperson[];
+  monthlySales: MonthlySale[];
   addClient: (client: Omit<Client, 'id'>) => void;
   updateClient: (updatedClient: Client) => void;
   deleteClient: (clientId: number) => void;
@@ -21,6 +22,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [clients, setClients] = useState<Client[]>(initialClients);
   const [salespeople, setSalespeople] = useState<Salesperson[]>(initialVendedores);
   const [topSalespeople, setTopSalespeople] = useState<Salesperson[]>([]);
+  const [monthlySales, setMonthlySales] = useState<MonthlySale[]>(initialMonthlySales);
 
   const calculateSales = (allClients: Client[], allSalespeople: Salesperson[]) => {
       const salesMap = allSalespeople.reduce((acc, s) => {
@@ -41,6 +43,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       return updatedSalespeople;
   }
+
+  const calculateMonthlySales = (allClients: Client[]) => {
+    const newMonthlySales = [...initialMonthlySales].map(m => ({...m, total: 0}));
+    allClients.forEach(client => {
+      if (client.status === 'Fechado') {
+        const monthIndex = client.date.getMonth();
+        newMonthlySales[monthIndex].total += client.value;
+      }
+    });
+    return newMonthlySales;
+  }
   
   useEffect(() => {
     const updatedSalespeople = calculateSales(clients, salespeople);
@@ -48,6 +61,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     
     const sorted = [...updatedSalespeople].sort((a, b) => b.sales - a.sales);
     setTopSalespeople(sorted);
+
+    const newMonthlySales = calculateMonthlySales(clients);
+    setMonthlySales(newMonthlySales);
+
   }, [clients]);
   
 
@@ -75,6 +92,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     clients,
     salespeople,
     topSalespeople,
+    monthlySales,
     addClient,
     updateClient,
     deleteClient,

@@ -16,6 +16,11 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Client, ClientStatus } from "@/lib/types";
 import { useAppContext } from "@/context/app-provider";
+import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
+import { CalendarIcon } from "lucide-react";
+import { Calendar } from "./ui/calendar";
+import { format } from "date-fns";
+import { cn } from "@/lib/utils";
 
 interface ClientFormDialogProps {
   client?: Client;
@@ -33,6 +38,7 @@ export function ClientFormDialog({ client, trigger, children, onClientAdded, onC
   const [salesperson, setSalesperson] = useState(client?.salesperson || "");
   const [status, setStatus] = useState<ClientStatus>(client?.status || "Negociando");
   const [value, setValue] = useState(client?.value || 0);
+  const [date, setDate] = useState<Date | undefined>(client?.date || new Date());
 
   const isEditing = !!client;
 
@@ -43,6 +49,7 @@ export function ClientFormDialog({ client, trigger, children, onClientAdded, onC
       setSalesperson("");
       setStatus("Negociando");
       setValue(0);
+      setDate(new Date());
     }
   };
 
@@ -53,6 +60,7 @@ export function ClientFormDialog({ client, trigger, children, onClientAdded, onC
       salesperson,
       status,
       value: Number(value) || 0,
+      date: date || new Date(),
     };
 
     if (isEditing && client) {
@@ -118,6 +126,33 @@ export function ClientFormDialog({ client, trigger, children, onClientAdded, onC
               placeholder="Valor da venda"
             />
           </div>
+           <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="date" className="text-right">
+                Data
+              </Label>
+               <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant={"outline"}
+                    className={cn(
+                      "col-span-3 justify-start text-left font-normal",
+                      !date && "text-muted-foreground"
+                    )}
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {date ? format(date, "PPP") : <span>Escolha uma data</span>}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0">
+                  <Calendar
+                    mode="single"
+                    selected={date}
+                    onSelect={setDate}
+                    initialFocus
+                  />
+                </PopoverContent>
+              </Popover>
+            </div>
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="salesperson" className="text-right">
               Vendedor

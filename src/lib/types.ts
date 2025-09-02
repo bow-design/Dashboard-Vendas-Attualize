@@ -7,6 +7,7 @@ export interface Client {
   city: string;
   status: ClientStatus;
   value: number;
+  date: Date;
 }
 
 export interface Salesperson {
