@@ -42,26 +42,49 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const clientQuery = query(collection(db, "clients"), where("userId", "==", userId));
     const salespeopleQuery = query(collection(db, "salespeople"), where("userId", "==", userId));
     const configQuery = query(collection(db, "companyConfig"), where("userId", "==", userId));
+    
+    let clientUnsub: () => void;
+    let salespersonUnsub: () => void;
+    let configUnsub: () => void;
 
-    const unsubClients = onSnapshot(clientQuery, 
-      (snapshot) => { setClients(snapshot.docs.map(toClient)); setLoading(false); }, 
-      (error) => { console.error("Error fetching clients:", error); setLoading(false); }
-    );
+    const fetchData = async () => {
+      try {
+        const initialClients = await getDocs(clientQuery);
+        const initialSalespeople = await getDocs(salespeopleQuery);
+        const initialConfig = await getDocs(configQuery);
 
-    const unsubSalespeople = onSnapshot(salespeopleQuery, 
-      (snapshot) => { setSalespeople(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Salesperson))); },
-      (error) => { console.error("Error fetching salespeople:", error); }
-    );
+        setClients(initialClients.docs.map(toClient));
+        setSalespeople(initialSalespeople.docs.map(doc => ({ id: doc.id, ...doc.data() } as Salesperson)));
+        setCompanyConfig(initialConfig.docs.length > 0 ? { id: initialConfig.docs[0].id, ...initialConfig.docs[0].data() } as CompanyConfig : null);
+        
+      } catch (error) {
+        console.error("Error fetching initial data:", error);
+      } finally {
+        setLoading(false);
 
-    const unsubConfig = onSnapshot(configQuery, 
-      (snapshot) => { setCompanyConfig(snapshot.docs.length > 0 ? { id: snapshot.docs[0].id, ...snapshot.docs[0].data() } as CompanyConfig : null); },
-      (error) => { console.error("Error fetching company config:", error); }
-    );
+        clientUnsub = onSnapshot(clientQuery, 
+          (snapshot) => { setClients(snapshot.docs.map(toClient)); }, 
+          (error) => { console.error("Error with client snapshot:", error); }
+        );
+
+        salespersonUnsub = onSnapshot(salespeopleQuery, 
+          (snapshot) => { setSalespeople(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Salesperson))); },
+          (error) => { console.error("Error with salespeople snapshot:", error); }
+        );
+
+        configUnsub = onSnapshot(configQuery, 
+          (snapshot) => { setCompanyConfig(snapshot.docs.length > 0 ? { id: snapshot.docs[0].id, ...snapshot.docs[0].data() } as CompanyConfig : null); },
+          (error) => { console.error("Error with company config snapshot:", error); }
+        );
+      }
+    }
+
+    fetchData();
 
     return () => {
-      unsubClients();
-      unsubSalespeople();
-      unsubConfig();
+      clientUnsub?.();
+      salespersonUnsub?.();
+      configUnsub?.();
     };
 
   }, [user]);
@@ -116,8 +139,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!user) throw new Error("Usuário não autenticado para atualizar vendedor.");
     const { id, ...salespersonData } = salesperson;
     const docRef = doc(db, 'salespeople', id);
-    await updateDoc(docRef, { ...salespersonData, userId: user.uid });
-  }, [user]);
+    // Fetch existing data to ensure sales and avatar are not overwritten
+    const existingData = salespeople.find(s => s.id === id);
+    await updateDoc(docRef, { 
+        ...existingData,
+        ...salespersonData, 
+        userId: user.uid 
+    });
+  }, [user, salespeople]);
 
   const deleteSalesperson = useCallback(async (salespersonId: string) => {
     if (!user) throw new Error("Usuário não autenticado para excluir vendedor.");
@@ -253,5 +282,3 @@ export function useAppContext() {
   }
   return context;
 }
-
-    
