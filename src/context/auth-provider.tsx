@@ -2,9 +2,9 @@
 
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { onAuthStateChanged, User, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
+import { onAuthStateChanged, User, signOut, signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
-import type { AuthContextType, LoginCredentials, SignUpCredentials } from '@/lib/types';
+import type { AuthContextType, LoginCredentials } from '@/lib/types';
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -29,19 +29,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       router.push('/');
     } catch (error) {
       console.error("Erro ao fazer login:", error);
-      // Aqui você pode usar o `useToast` para mostrar um erro
+      throw error;
     }
   };
-
-  const signup = async ({ email, password }: SignUpCredentials) => {
-     try {
-      await createUserWithEmailAndPassword(auth, email, password);
-      router.push('/');
-    } catch (error) {
-      console.error("Erro ao criar conta:", error);
-       // Aqui você pode usar o `useToast` para mostrar um erro
-    }
-  }
 
   const logout = async () => {
     try {
@@ -54,7 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!loading) {
-      const isAuthPage = pathname === '/login' || pathname === '/signup';
+      const isAuthPage = pathname === '/login';
       if (user && isAuthPage) {
         router.push('/');
       }
@@ -68,7 +58,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     user,
     loading,
     login,
-    signup,
     logout,
   };
 
