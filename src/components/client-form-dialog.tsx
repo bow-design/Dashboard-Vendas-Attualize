@@ -33,7 +33,7 @@ interface ClientFormDialogProps {
 }
 
 export function ClientFormDialog({ open, onOpenChange, client, onClientAdded, onClientUpdated }: ClientFormDialogProps) {
-  const { salespeople } = useAppContext();
+  const { salespeople, addClient, updateClient } = useAppContext();
   const { toast } = useToast();
   
   const [name, setName] = useState("");
@@ -83,8 +83,8 @@ export function ClientFormDialog({ open, onOpenChange, client, onClientAdded, on
 
     setIsSubmitting(true);
     try {
-      if (isEditing && client && onClientUpdated) {
-        await onClientUpdated({
+      if (isEditing && client && updateClient) {
+        await updateClient({
           id: client.id,
           name,
           city,
@@ -95,8 +95,8 @@ export function ClientFormDialog({ open, onOpenChange, client, onClientAdded, on
           userId: client.userId
         });
          toast({ title: "Sucesso!", description: "Cliente atualizado." });
-      } else if (!isEditing && onClientAdded) {
-        await onClientAdded({
+      } else if (!isEditing && addClient) {
+        await addClient({
           name,
           city,
           salesperson,

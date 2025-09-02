@@ -76,18 +76,14 @@ export default function VendedoresPage() {
       if (editingSalesperson) {
         await updateSalesperson({
           id: editingSalesperson.id,
-          name: data.name,
-          whatsapp: data.whatsapp,
+          ...data
         });
         toast({
           title: "Sucesso!",
           description: "Vendedor atualizado.",
         });
       } else {
-        await addSalesperson({
-          name: data.name,
-          whatsapp: data.whatsapp,
-        });
+        await addSalesperson(data);
         toast({
           title: "Sucesso!",
           description: "Novo vendedor adicionado.",
