@@ -1,3 +1,4 @@
+
 "use client";
 
 import { createContext, useContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
@@ -69,7 +70,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
         
         const configPromise = new Promise<void>((resolve) => {
             const configUnsub = onSnapshot(configQuery, (snapshot) => {
-                setCompanyConfig(snapshot.docs.length > 0 ? { id: snapshot.docs[0].id, ...snapshot.docs[0].data() } as CompanyConfig : null);
+                if (snapshot.docs.length > 0) {
+                    setCompanyConfig({ id: snapshot.docs[0].id, ...snapshot.docs[0].data() } as CompanyConfig);
+                } else {
+                    // Se não existir, cria uma configuração padrão para o novo usuário
+                    const newConfig = { userId, companyName: "Sua Empresa", logoUrl: "" };
+                    addDoc(collection(db, "companyConfig"), newConfig).then(docRef => {
+                        setCompanyConfig({ id: docRef.id, ...newConfig });
+                    });
+                }
                 resolve();
             }, (error) => {
                 console.error("Error with company config snapshot:", error);
@@ -103,7 +112,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       userId: currentUser.uid,
     };
     await addDoc(collection(db, 'clients'), fullClientData);
-  }, []);
+  }, [auth, user]);
 
   const updateClient = useCallback(async (updatedClient: Client) => {
      const currentUser = auth.currentUser;
@@ -116,13 +125,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
         : Timestamp.fromDate(new Date(clientData.date));
      
      await updateDoc(docRef, { ...clientData, date: dateToUpdate, userId: currentUser.uid });
-  }, []);
+  }, [auth, user]);
 
   const deleteClient = useCallback(async (clientId: string) => {
     const currentUser = auth.currentUser;
     if (!currentUser) throw new Error("Usuário não autenticado para deletar cliente.");
     await deleteDoc(doc(db, 'clients', clientId));
-  }, []);
+  }, [auth, user]);
 
   const addSalesperson = useCallback(async (salespersonData: Omit<Salesperson, 'id' | 'userId' | 'sales' | 'avatar'>) => {
     const currentUser = auth.currentUser;
@@ -137,7 +146,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
 
     await addDoc(collection(db, 'salespeople'), newSalespersonData);
-  }, []);
+  }, [auth, user]);
   
   const updateSalesperson = useCallback(async (salesperson: Pick<Salesperson, 'id' | 'name' | 'whatsapp'>) => {
     const currentUser = auth.currentUser;
@@ -149,18 +158,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
         whatsapp: salesperson.whatsapp,
         userId: currentUser.uid,
     });
-  }, []);
+  }, [auth, user]);
 
   const deleteSalesperson = useCallback(async (salespersonId: string) => {
     const currentUser = auth.currentUser;
     if (!currentUser) throw new Error("Usuário não autenticado para excluir vendedor.");
     await deleteDoc(doc(db, 'salespeople', salespersonId));
-  }, []);
+  }, [auth, user]);
 
   const updateCompanyLogo = useCallback(async (logoFile: File) => {
     const currentUser = auth.currentUser;
     if (!currentUser) throw new Error("Usuário não autenticado.");
-    if (!companyConfig) throw new Error("Configuração da empresa não encontrada.");
+    if (!companyConfig) {
+        console.error("Configuração da empresa não encontrada para atualizar o logo.");
+        return;
+    }
     
     const storageRef = ref(storage, `logos/${currentUser.uid}/${logoFile.name}`);
     const snapshot = await uploadBytes(storageRef, logoFile);
@@ -168,7 +180,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     const docRef = doc(db, 'companyConfig', companyConfig.id);
     await updateDoc(docRef, { logoUrl });
-  }, [companyConfig]);
+  }, [companyConfig, auth, user]);
 
   const salespeopleWithSales = useMemo(() => {
     const salesMap = salespeople.reduce((acc, s) => {
