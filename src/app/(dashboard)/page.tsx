@@ -14,15 +14,15 @@ export default function DashboardPage() {
         </div>
       </header>
       <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
-        <StatsCards />
         <div className="grid gap-4 md:gap-8 lg:grid-cols-3">
-          <div className="lg:col-span-2">
-            <ClientList />
-          </div>
-          <div className="space-y-4">
-            <SalesChart />
-            <TopSalespeople />
-          </div>
+            <div className="lg:col-span-2 space-y-4 md:space-y-8">
+                <StatsCards />
+                <ClientList />
+            </div>
+            <div className="space-y-4 md:space-y-8">
+                <SalesChart />
+                <TopSalespeople />
+            </div>
         </div>
       </main>
     </div>
