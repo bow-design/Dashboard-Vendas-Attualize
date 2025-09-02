@@ -43,10 +43,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const unsubscribeClients = onSnapshot(clientsQuery, (snapshot) => {
       const clientsData = snapshot.docs.map(toClient);
       setClients(clientsData);
-      setLoading(false); // This handles the case where data arrives
+      // We set loading to false here, as it's the primary data source
+      setLoading(false);
     }, (error) => {
       console.error("Error fetching clients:", error);
-      setLoading(false); // Also handle errors
+      setLoading(false);
     });
 
     const salespeopleQuery = query(collection(db, 'salespeople'), where('userId', '==', userId));
@@ -65,11 +66,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
     });
 
-    // This handles the case where there is no data and onSnapshot doesn't fire immediately
+    // Failsafe in case there's no data and onSnapshot doesn't fire for clients
     const timer = setTimeout(() => {
-        setLoading(false);
-    }, 3000); // Failsafe to turn off loading after 3 seconds
-    
+      setLoading(false);
+    }, 5000); 
+
     return () => {
       clearTimeout(timer);
       unsubscribeClients();
@@ -127,13 +128,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const addClient = useCallback(async (client: Omit<Client, 'id' | 'date' | 'userId'> & { date?: Date }) => {
     if (!user) throw new Error("Usuário não autenticado para adicionar cliente.");
+    
     const clientData = {
       ...client,
       date: Timestamp.fromDate(client.date || new Date()),
-      userId: user.uid,
+      userId: user.uid, // Explicitly add userId here
     };
     await addDoc(collection(db, 'clients'), clientData);
   }, [user]);
+
 
   const updateClient = useCallback(async (updatedClient: Omit<Client, 'date' | 'userId'> & { date?: Date | Timestamp }) => {
      if (!user) throw new Error("Usuário não autenticado para atualizar cliente.");
@@ -147,7 +150,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         dateToUpdate = Timestamp.fromDate(clientData.date || new Date());
      }
      
-     await updateDoc(docRef, { ...clientData, date: dateToUpdate });
+     await updateDoc(docRef, { ...clientData, date: dateToUpdate, userId: user.uid });
   }, [user]);
 
   const deleteClient = useCallback(async (clientId: string) => {
@@ -156,33 +159,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [user]);
 
   const addSalesperson = useCallback(async (salesperson: Omit<Salesperson, 'sales'| 'id' | 'userId' | 'avatar'>) => {
-    if (!user) {
-      throw new Error("Usuário não autenticado para adicionar vendedor.");
-    }
+    if (!user) throw new Error("Usuário não autenticado para adicionar vendedor.");
     
     const newSalespersonData = {
       name: salesperson.name,
       whatsapp: salesperson.whatsapp,
       sales: 0,
-      userId: user.uid,
+      userId: user.uid, // Explicitly add userId here
     };
 
     await addDoc(collection(db, 'salespeople'), newSalespersonData);
   }, [user]);
   
   const updateSalesperson = useCallback(async (salesperson: Pick<Salesperson, 'id' | 'name' | 'whatsapp'>) => {
-    if (!user) {
-      throw new Error("Usuário não autenticado para atualizar vendedor.");
-    }
+    if (!user) throw new Error("Usuário não autenticado para atualizar vendedor.");
     const { id, ...salespersonData } = salesperson;
     const docRef = doc(db, 'salespeople', id);
-    await updateDoc(docRef, salespersonData);
+    await updateDoc(docRef, { ...salespersonData, userId: user.uid });
   }, [user]);
 
   const deleteSalesperson = useCallback(async (salespersonId: string) => {
-    if (!user) {
-      throw new Error("Usuário não autenticado para excluir vendedor.");
-    }
+    if (!user) throw new Error("Usuário não autenticado para excluir vendedor.");
     await deleteDoc(doc(db, 'salespeople', salespersonId));
   }, [user]);
 
@@ -269,5 +266,3 @@ export function useAppContext() {
   }
   return context;
 }
-
-    
