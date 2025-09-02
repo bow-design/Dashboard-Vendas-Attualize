@@ -47,6 +47,7 @@ export function SalespersonForm({
       // Reset form when dialog is closed
       setName("");
       setWhatsapp("");
+      setIsSubmitting(false); // Ensure submitting state is reset
     }
   }, [salesperson, open]);
 
@@ -78,7 +79,7 @@ export function SalespersonForm({
           description: "Novo vendedor adicionado.",
         });
       }
-      onOpenChange(false);
+      onOpenChange(false); // Close dialog on success
     } catch (error) {
       console.error("Erro ao salvar vendedor:", error);
       toast({
@@ -87,6 +88,7 @@ export function SalespersonForm({
         description: "Não foi possível salvar os dados. Tente novamente.",
       });
     } finally {
+      // This will run regardless of success or failure
       setIsSubmitting(false);
     }
   };

@@ -41,6 +41,7 @@ import type { Salesperson } from "@/lib/types";
 import { PlusCircle, MoreHorizontal } from "lucide-react";
 import { useAppContext } from "@/context/app-provider";
 import { SalespersonForm } from "@/components/salesperson-form";
+import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
 
 export default function VendedoresPage() {
   const router = useRouter();
@@ -101,11 +102,20 @@ export default function VendedoresPage() {
               </TableHeader>
               <TableBody>
                 {salespeople.map((vendedor) => (
-                  <TableRow key={vendedor.id} >
-                      <TableCell className="font-medium">
-                          {vendedor.name}
-                      </TableCell>
-                    <TableCell>{vendedor.whatsapp}</TableCell>
+                  <TableRow key={vendedor.id}>
+                    <TableCell className="font-medium">
+                        {vendedor.name}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        {vendedor.whatsapp}
+                        <Button variant="ghost" size="icon" className="h-7 w-7" asChild>
+                           <a href={`https://wa.me/${vendedor.whatsapp}`} target="_blank" rel="noopener noreferrer">
+                              <WhatsappIcon className="h-4 w-4 text-green-500" />
+                            </a>
+                        </Button>
+                      </div>
+                    </TableCell>
                     <TableCell>
                       <Button variant="default" size="sm" onClick={() => navigateToDashboard(vendedor.name)}>
                         Acessar
@@ -123,9 +133,6 @@ export default function VendedoresPage() {
                             <DropdownMenuLabel>Ações</DropdownMenuLabel>
                             <DropdownMenuItem onSelect={() => handleOpenEditForm(vendedor)}>
                                 Editar
-                            </DropdownMenuItem>
-                             <DropdownMenuItem onSelect={(e) => { e.preventDefault(); window.open(`https://wa.me/${vendedor.whatsapp}`, '_blank')}}>
-                                WhatsApp
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <AlertDialog>
