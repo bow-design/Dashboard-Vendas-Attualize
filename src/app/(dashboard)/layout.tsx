@@ -31,7 +31,7 @@ function ProtectedLayout({ children }: { children: React.ReactNode }) {
   }
 
   if (!user) {
-    return null; // ou um esqueleto de carregamento, mas o useEffect já irá redirecionar
+    return null; 
   }
 
   return (
