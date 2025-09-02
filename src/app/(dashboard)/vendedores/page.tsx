@@ -18,15 +18,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogFooter,
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -34,48 +31,12 @@ import type { Salesperson } from "@/lib/types";
 import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
 import { PlusCircle } from "lucide-react";
 import { useAppContext } from "@/context/app-provider";
-import { useToast } from "@/hooks/use-toast";
+import { SalespersonForm } from "@/components/salesperson-form";
 
 export default function VendedoresPage() {
   const router = useRouter();
-  const { salespeople, addSalesperson } = useAppContext();
-  const { toast } = useToast();
-  
-  const [isOpen, setIsOpen] = useState(false);
-  const [newSalespersonName, setNewSalespersonName] = useState("");
-  const [newSalespersonWhatsapp, setNewSalespersonWhatsapp] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const handleAddSalesperson = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!newSalespersonName.trim() || !newSalespersonWhatsapp.trim() || isSubmitting) {
-      return;
-    }
-    
-    setIsSubmitting(true);
-    try {
-      await addSalesperson({
-        name: newSalespersonName,
-        whatsapp: newSalespersonWhatsapp,
-      });
-      toast({
-        title: "Sucesso!",
-        description: "Novo vendedor adicionado.",
-      });
-      setNewSalespersonName("");
-      setNewSalespersonWhatsapp("");
-      setIsOpen(false);
-    } catch (error) {
-      console.error("Erro ao adicionar vendedor:", error);
-      toast({
-        variant: "destructive",
-        title: "Erro ao adicionar vendedor",
-        description: "Não foi possível salvar os dados. Verifique suas regras do Firestore e tente novamente.",
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
+  const { salespeople } = useAppContext();
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
   
   const handleRowClick = (vendedor: Salesperson, e: React.MouseEvent<HTMLTableRowElement>) => {
     // Evita o gatilho da linha ao clicar em botões ou links dentro dela
@@ -94,7 +55,7 @@ export default function VendedoresPage() {
             Gerencie sua equipe de vendas.
           </p>
         </div>
-        <Dialog open={isOpen} onOpenChange={setIsOpen}>
+        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button>
               <PlusCircle className="mr-2 h-4 w-4" />
@@ -108,43 +69,7 @@ export default function VendedoresPage() {
                 Preencha os dados para cadastrar um novo vendedor.
               </DialogDescription>
             </DialogHeader>
-            <form onSubmit={handleAddSalesperson}>
-              <div className="grid gap-4 py-4">
-                <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="name" className="text-right">
-                    Nome
-                  </Label>
-                  <Input
-                    id="name"
-                    placeholder="Ex: João Silva"
-                    value={newSalespersonName}
-                    onChange={(e) => setNewSalespersonName(e.target.value)}
-                    className="col-span-3"
-                    required
-                    disabled={isSubmitting}
-                  />
-                </div>
-                <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="whatsapp" className="text-right">
-                    WhatsApp
-                  </Label>
-                  <Input
-                    id="whatsapp"
-                    placeholder="Ex: 5511999998888"
-                    value={newSalespersonWhatsapp}
-                    onChange={(e) => setNewSalespersonWhatsapp(e.target.value)}
-                    className="col-span-3"
-                    required
-                    disabled={isSubmitting}
-                  />
-                </div>
-              </div>
-              <DialogFooter>
-                <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? "Adicionando..." : "Adicionar Vendedor"}
-                </Button>
-              </DialogFooter>
-            </form>
+            <SalespersonForm onFinished={() => setIsDialogOpen(false)} />
           </DialogContent>
         </Dialog>
       </div>
