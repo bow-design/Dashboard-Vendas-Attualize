@@ -16,7 +16,7 @@ export function SalesChart() {
   return (
     <Card className="bg-card/50">
       <CardHeader>
-        <CardTitle>FATURAMENTO ANO SELECIONADO vs ANO ANTERIOR</CardTitle>
+        <CardTitle>FATURAMENTO ANO</CardTitle>
       </CardHeader>
       <CardContent>
         <ChartContainer config={chartConfig} className="h-80 w-full">
