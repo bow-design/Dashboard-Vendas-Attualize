@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -26,8 +25,8 @@ import { useAppContext } from "@/context/app-provider";
 
 interface ClientFormDialogProps {
   client?: Client;
-  onClientAdded: (client: Omit<Client, 'id' | 'userId' | 'date'> & { date?: Date }) => Promise<void>;
-  onClientUpdated: (client: Client) => Promise<void>;
+  onClientAdded?: (client: Omit<Client, 'id' | 'userId' | 'date'> & { date?: Date }) => Promise<void>;
+  onClientUpdated?: (client: Client) => Promise<void>;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -83,7 +82,7 @@ export function ClientFormDialog({ open, onOpenChange, client, onClientAdded, on
 
     setIsSubmitting(true);
     try {
-      if (isEditing && client) {
+      if (isEditing && client && onClientUpdated) {
         await onClientUpdated({
           id: client.id,
           name,
@@ -95,7 +94,7 @@ export function ClientFormDialog({ open, onOpenChange, client, onClientAdded, on
           userId: client.userId
         });
          toast({ title: "Sucesso!", description: "Cliente atualizado." });
-      } else if (!isEditing) {
+      } else if (!isEditing && onClientAdded) {
         await onClientAdded({
           name,
           city,
