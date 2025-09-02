@@ -60,8 +60,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const unsubscribeClients = onSnapshot(clientsQuery, (snapshot) => {
       const clientsData = snapshot.docs.map(toClient);
       setClients(clientsData);
-      setLoading(false); // Move loading to false after clients are fetched, as it's the main data
-    }, () => setLoading(false)); // Also handle error case
+      setLoading(false); 
+    }, () => setLoading(false));
 
     const salespeopleQuery = query(collection(db, 'salespeople'), where('userId', '==', userId));
     const unsubscribeSalespeople = onSnapshot(salespeopleQuery, (snapshot) => {
@@ -75,7 +75,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
             const configDoc = snapshot.docs[0];
             setCompanyConfig({ id: configDoc.id, ...configDoc.data() } as CompanyConfig);
         } else {
-            // A criação do companyConfig será tratada no fluxo de signup
             setCompanyConfig(null);
         }
     });
@@ -110,7 +109,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const newMonthlySales = initialMonthlySales.map(m => ({ ...m, total: 0 }));
     clients.forEach(client => {
       if (client.status === 'Fechado') {
-        const date = (client.date as any).toDate ? (client.date as Timestamp).toDate() : client.date as Date;
+        const date = client.date instanceof Timestamp ? client.date.toDate() : client.date;
         const monthIndex = date.getMonth();
         if(newMonthlySales[monthIndex]) {
           newMonthlySales[monthIndex].total += client.value;
@@ -126,7 +125,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const currentYear = now.getFullYear();
     const counts: Record<ClientStatus, number> = { "Negociando": 0, "Fechado": 0, "Desistiu": 0, "Não respondeu": 0 };
     clients.forEach(client => {
-      const date = (client.date as any).toDate ? (client.date as Timestamp).toDate() : client.date as Date;
+      const date = client.date instanceof Timestamp ? client.date.toDate() : client.date;
       if(date.getFullYear() === currentYear && date.getMonth() === currentMonth) {
         counts[client.status]++;
       }
@@ -134,18 +133,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return counts;
   }, [clients]);
 
-  const addClient = async (client: Omit<Client, 'id' | 'date' | 'userId'> & { date?: Date }) => {
-    if (!user) return;
+  const addClient = useCallback(async (client: Omit<Client, 'id' | 'date' | 'userId'> & { date?: Date }) => {
+    if (!user) throw new Error("Usuário não autenticado para adicionar cliente.");
     const clientData = {
       ...client,
       date: Timestamp.fromDate(client.date || new Date()),
       userId: user.uid,
     };
     await addDoc(collection(db, 'clients'), clientData);
-  };
+  }, [user]);
 
-  const updateClient = async (updatedClient: Omit<Client, 'date'> & { date?: Date | Timestamp }) => {
-     if (!user) return;
+  const updateClient = useCallback(async (updatedClient: Omit<Client, 'date'> & { date?: Date | Timestamp }) => {
+     if (!user) throw new Error("Usuário não autenticado para atualizar cliente.");
      const { id, ...clientData } = updatedClient;
      const docRef = doc(db, 'clients', id);
      
@@ -156,17 +155,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
         dateToUpdate = Timestamp.fromDate(clientData.date || new Date());
      }
      
-     await updateDoc(docRef, { ...clientData, date: dateToUpdate });
-  };
+     await updateDoc(docRef, { ...clientData, date: dateToUpdate, userId: user.uid });
+  }, [user]);
 
-  const deleteClient = async (clientId: string) => {
-    if (!user) return;
+  const deleteClient = useCallback(async (clientId: string) => {
+    if (!user) throw new Error("Usuário não autenticado para deletar cliente.");
     await deleteDoc(doc(db, 'clients', clientId));
-  };
+  }, [user]);
 
-  const addSalesperson = async (salesperson: Omit<Salesperson, 'sales'| 'id' | 'userId' | 'avatar'>) => {
+  const addSalesperson = useCallback(async (salesperson: Omit<Salesperson, 'sales'| 'id' | 'userId' | 'avatar'>) => {
     if (!user) {
-      throw new Error("Usuário não autenticado.");
+      throw new Error("Usuário não autenticado para adicionar vendedor.");
     }
     
     const newSalespersonData = {
@@ -178,10 +177,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
 
     await addDoc(collection(db, 'salespeople'), newSalespersonData);
-  };
+  }, [user]);
 
-   const updateCompanyLogo = async (logoFile: File) => {
-    if (!user || !companyConfig) return;
+  const updateCompanyLogo = useCallback(async (logoFile: File) => {
+    if (!user || !companyConfig) throw new Error("Usuário ou configuração da empresa não encontrados.");
     
     const storageRef = ref(storage, `logos/${user.uid}/${logoFile.name}`);
     const snapshot = await uploadBytes(storageRef, logoFile);
@@ -189,13 +188,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     const docRef = doc(db, 'companyConfig', companyConfig.id);
     await updateDoc(docRef, { logoUrl });
-  };
+  }, [user, companyConfig]);
 
 
   const getClientsBySalesperson = useCallback((salespersonName: string) => {
     return clients.filter(c => c.salesperson === salespersonName).sort((a, b) => {
-      const dateA = (a.date as any).toDate ? (a.date as Timestamp).toDate() : a.date as Date;
-      const dateB = (b.date as any).toDate ? (b.date as Timestamp).toDate() : b.date as Date;
+      const dateA = a.date instanceof Timestamp ? a.date.toDate() : a.date;
+      const dateB = b.date instanceof Timestamp ? b.date.toDate() : b.date;
       return dateB.getTime() - dateA.getTime();
     });
   }, [clients]);
@@ -208,7 +207,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     clients.forEach(client => {
       if (client.salesperson === salespersonName) {
-        const date = (client.date as any).toDate ? (client.date as Timestamp).toDate() : client.date as Date;
+        const date = client.date instanceof Timestamp ? client.date.toDate() : client.date;
         if(date.getFullYear() === currentYear && date.getMonth() === currentMonth) {
           counts[client.status]++;
         }
@@ -217,9 +216,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return counts;
   }, [clients]);
 
-  const value = {
+  const value = useMemo(() => ({
     clients,
-    salespeople: salespeopleWithSales, // Provide salespeople with updated sales
+    salespeople: salespeopleWithSales,
     topSalespeople,
     monthlySales,
     newClientsThisMonth,
@@ -232,7 +231,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
     updateCompanyLogo,
     getClientsBySalesperson,
     getNewClientsThisMonthBySalesperson,
-  };
+  }), [
+    clients,
+    salespeopleWithSales,
+    topSalespeople,
+    monthlySales,
+    newClientsThisMonth,
+    companyConfig,
+    loading,
+    addClient,
+    updateClient,
+    deleteClient,
+    addSalesperson,
+    updateCompanyLogo,
+    getClientsBySalesperson,
+    getNewClientsThisMonthBySalesperson,
+  ]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
