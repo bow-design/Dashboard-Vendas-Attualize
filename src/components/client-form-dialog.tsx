@@ -83,8 +83,8 @@ export function ClientFormDialog({ open, onOpenChange, client, onClientAdded, on
 
     setIsSubmitting(true);
     try {
-      if (isEditing && client && updateClient) {
-        await updateClient({
+      if (isEditing && client && onClientUpdated) {
+        await onClientUpdated({
           id: client.id,
           name,
           city,
@@ -95,8 +95,8 @@ export function ClientFormDialog({ open, onOpenChange, client, onClientAdded, on
           userId: client.userId
         });
          toast({ title: "Sucesso!", description: "Cliente atualizado." });
-      } else if (!isEditing && addClient) {
-        await addClient({
+      } else if (!isEditing && onClientAdded) {
+        await onClientAdded({
           name,
           city,
           salesperson,
