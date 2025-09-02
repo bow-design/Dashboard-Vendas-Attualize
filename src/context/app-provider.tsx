@@ -43,7 +43,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const unsubscribeClients = onSnapshot(clientsQuery, (snapshot) => {
       const clientsData = snapshot.docs.map(toClient);
       setClients(clientsData);
-      setLoading(false); // Set loading to false after initial fetch
+      setLoading(false); 
     }, (error) => {
       console.error("Error fetching clients:", error);
       setLoading(false);
@@ -131,17 +131,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [user]);
 
 
-  const updateClient = useCallback(async (updatedClient: Omit<Client, 'date' | 'userId'> & { date?: Date | Timestamp }) => {
+  const updateClient = useCallback(async (updatedClient: Omit<Client, 'userId'>) => {
      if (!user) throw new Error("Usuário não autenticado para atualizar cliente.");
      const { id, ...clientData } = updatedClient;
      const docRef = doc(db, 'clients', id);
      
-     let dateToUpdate: Timestamp;
-     if (clientData.date instanceof Timestamp) {
-        dateToUpdate = clientData.date;
-     } else {
-        dateToUpdate = Timestamp.fromDate(clientData.date || new Date());
-     }
+     const dateToUpdate = clientData.date instanceof Timestamp 
+        ? clientData.date 
+        : Timestamp.fromDate(clientData.date || new Date());
      
      await updateDoc(docRef, { ...clientData, date: dateToUpdate, userId: user.uid });
   }, [user]);
@@ -159,6 +156,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       whatsapp: salesperson.whatsapp,
       sales: 0,
       userId: user.uid,
+      avatar: salesperson.avatar || ''
     };
 
     await addDoc(collection(db, 'salespeople'), newSalespersonData);

@@ -57,9 +57,9 @@ export interface AppContextType {
   companyConfig: CompanyConfig | null;
   loading: boolean;
   addClient: (client: Omit<Client, 'id' | 'date' | 'userId'> & { date?: Date }) => Promise<void>;
-  updateClient: (updatedClient: Omit<Client, 'date' | 'userId'> & { date?: Date | Timestamp }) => Promise<void>;
+  updateClient: (updatedClient: Client) => Promise<void>;
   deleteClient: (clientId: string) => Promise<void>;
-  addSalesperson: (salesperson: Omit<Salesperson, 'sales' | 'id' | 'userId' | 'avatar'>) => Promise<void>;
+  addSalesperson: (salesperson: Omit<Salesperson, 'sales' | 'id' | 'userId'>) => Promise<void>;
   updateSalesperson: (salesperson: Pick<Salesperson, 'id' | 'name' | 'whatsapp'>) => Promise<void>;
   deleteSalesperson: (salespersonId: string) => Promise<void>;
   updateCompanyLogo: (logoFile: File) => Promise<void>;

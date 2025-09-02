@@ -23,9 +23,9 @@ import { cn } from "@/lib/utils";
 import { Timestamp } from "firebase/firestore";
 
 interface ClientFormDialogProps {
-  client?: Omit<Client, 'userId'>;
+  client?: Client;
   onClientAdded?: (client: Omit<Client, 'id' | 'date' | 'userId'> & { date?: Date }) => void;
-  onClientUpdated?: (client: Omit<Client, 'userId'>) => void;
+  onClientUpdated?: (client: Client) => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -53,6 +53,8 @@ export function ClientFormDialog({ open, onOpenChange, client, onClientAdded, on
         setDate(clientDate.toDate());
       } else if (clientDate instanceof Date) {
         setDate(clientDate);
+      } else {
+        setDate(new Date());
       }
     }
      if (!open) {
@@ -79,6 +81,7 @@ export function ClientFormDialog({ open, onOpenChange, client, onClientAdded, on
         status,
         value: Number(value) || 0,
         date: date || new Date(),
+        userId: client.userId
       });
     } else if (!isEditing && onClientAdded) {
       onClientAdded({
