@@ -1,4 +1,3 @@
-
 "use client";
 
 import { AppSidebar } from "@/components/layout/app-sidebar";
@@ -7,20 +6,23 @@ import { useAuth } from "@/context/auth-provider";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AppProvider, useAppContext } from "@/context/app-provider";
+import { AppProvider } from "@/context/app-provider";
 
-function DashboardContent({ children }: { children: React.ReactNode }) {
-  const { user, loading: authLoading } = useAuth();
-  const { loading: appLoading } = useAppContext();
+export default function DashboardLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const { user, loading } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    if (!authLoading && !user) {
+    if (!loading && !user) {
       router.push("/login");
     }
-  }, [user, authLoading, router]);
+  }, [user, loading, router]);
 
-  if (authLoading || appLoading || !user) {
+  if (loading || !user) {
     return (
       <div className="flex h-screen w-full items-center justify-center space-x-4 bg-background">
         <Skeleton className="h-12 w-12 rounded-full" />
@@ -33,21 +35,11 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <SidebarProvider>
-      <AppSidebar />
-      <SidebarInset>{children}</SidebarInset>
-    </SidebarProvider>
-  );
-}
-
-export default function DashboardLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return (
     <AppProvider>
-      <DashboardContent>{children}</DashboardContent>
+      <SidebarProvider>
+        <AppSidebar />
+        <SidebarInset>{children}</SidebarInset>
+      </SidebarProvider>
     </AppProvider>
   );
 }

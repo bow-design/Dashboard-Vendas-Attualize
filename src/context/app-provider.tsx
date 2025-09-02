@@ -4,7 +4,7 @@
 import { createContext, useContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
 import type { Client, ClientStatus, MonthlySale, Salesperson, CompanyConfig, AppContextType } from '@/lib/types';
 import { db, auth } from '@/lib/firebase';
-import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, Timestamp, query, where } from 'firebase/firestore';
+import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, Timestamp, query, where, DocumentData, QuerySnapshot } from 'firebase/firestore';
 import { useAuth } from './auth-provider';
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -27,9 +27,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!user) {
-      setClients([]);
-      setSalespeople([]);
-      setCompanyConfig(null);
       setLoading(false);
       return;
     }
@@ -41,35 +38,41 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const salespeopleQuery = query(collection(db, "salespeople"), where("userId", "==", userId));
     const configQuery = query(collection(db, "companyConfig"), where("userId", "==", userId));
     
-    const clientUnsub = onSnapshot(clientQuery, 
-      (snapshot) => { 
+    const unsubs: (() => void)[] = [];
+    let initialLoads = 0;
+    const requiredLoads = 2; // clients and salespeople
+
+    const checkDone = () => {
+        initialLoads++;
+        if (initialLoads >= requiredLoads) {
+            setLoading(false);
+        }
+    };
+
+    unsubs.push(onSnapshot(clientQuery, (snapshot) => {
         setClients(snapshot.docs.map(toClient));
-        setLoading(false); // Desativa o loading principal aqui
-      }, 
-      (error) => { 
+        checkDone();
+    }, (error) => {
         console.error("Error with client snapshot:", error);
-        setLoading(false);
-      }
-    );
+        checkDone();
+    }));
 
-    const salespersonUnsub = onSnapshot(salespeopleQuery, 
-      (snapshot) => { 
-        setSalespeople(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Salesperson))); 
-      },
-      (error) => { console.error("Error with salespeople snapshot:", error); }
-    );
+    unsubs.push(onSnapshot(salespeopleQuery, (snapshot) => {
+        setSalespeople(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Salesperson)));
+        checkDone();
+    }, (error) => {
+        console.error("Error with salespeople snapshot:", error);
+        checkDone();
+    }));
 
-    const configUnsub = onSnapshot(configQuery, 
-      (snapshot) => { 
-        setCompanyConfig(snapshot.docs.length > 0 ? { id: snapshot.docs[0].id, ...snapshot.docs[0].data() } as CompanyConfig : null); 
-      },
-      (error) => { console.error("Error with company config snapshot:", error); }
-    );
+    unsubs.push(onSnapshot(configQuery, (snapshot) => {
+        setCompanyConfig(snapshot.docs.length > 0 ? { id: snapshot.docs[0].id, ...snapshot.docs[0].data() } as CompanyConfig : null);
+    }, (error) => {
+        console.error("Error with company config snapshot:", error);
+    }));
 
     return () => {
-      clientUnsub();
-      salespersonUnsub();
-      configUnsub();
+      unsubs.forEach(unsub => unsub());
     };
 
   }, [user]);
@@ -179,7 +182,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   
   const monthlySales = useMemo(() => {
     const { monthlySales: initialMonthlySales } = require('@/lib/data');
-    const newMonthlySales = initialMonthlySales.map((m: MonthlySale) => ({ ...m, total: 0 }));
+    const newMonthlySales: MonthlySale[] = JSON.parse(JSON.stringify(initialMonthlySales));
+    
     clients.forEach(client => {
       if (client.status === 'Fechado') {
         const date = client.date; // Já é um objeto Date
