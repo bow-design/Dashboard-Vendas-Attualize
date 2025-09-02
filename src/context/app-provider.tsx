@@ -2,28 +2,11 @@
 
 import { createContext, useContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
 import { monthlySales as initialMonthlySales } from '@/lib/data';
-import type { Client, ClientStatus, MonthlySale, Salesperson, CompanyConfig } from '@/lib/types';
+import type { Client, ClientStatus, MonthlySale, Salesperson, CompanyConfig, AppContextType } from '@/lib/types';
 import { db, storage } from '@/lib/firebase';
 import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, Timestamp, query, where } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { useAuth } from './auth-provider';
-
-interface AppContextType {
-  clients: Client[];
-  salespeople: Salesperson[];
-  topSalespeople: Salesperson[];
-  monthlySales: MonthlySale[];
-  newClientsThisMonth: Record<ClientStatus, number>;
-  companyConfig: CompanyConfig | null;
-  loading: boolean;
-  addClient: (client: Omit<Client, 'id' | 'date' | 'userId'> & { date?: Date }) => Promise<void>;
-  updateClient: (updatedClient: Omit<Client, 'date'> & { date?: Date | Timestamp }) => Promise<void>;
-  deleteClient: (clientId: string) => Promise<void>;
-  addSalesperson: (salesperson: Omit<Salesperson, 'sales' | 'id' | 'userId' | 'avatar'>) => Promise<void>;
-  updateCompanyLogo: (logoFile: File) => Promise<void>;
-  getClientsBySalesperson: (salespersonName: string) => Client[];
-  getNewClientsThisMonthBySalesperson: (salespersonName: string) => Record<ClientStatus, number>;
-}
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
@@ -143,7 +126,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await addDoc(collection(db, 'clients'), clientData);
   }, [user]);
 
-  const updateClient = useCallback(async (updatedClient: Omit<Client, 'date'> & { date?: Date | Timestamp }) => {
+  const updateClient = useCallback(async (updatedClient: Omit<Client, 'date' | 'userId'> & { date?: Date | Timestamp }) => {
      if (!user) throw new Error("Usuário não autenticado para atualizar cliente.");
      const { id, ...clientData } = updatedClient;
      const docRef = doc(db, 'clients', id);
@@ -177,6 +160,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
 
     await addDoc(collection(db, 'salespeople'), newSalespersonData);
+  }, [user]);
+  
+  const updateSalesperson = useCallback(async (salesperson: Pick<Salesperson, 'id' | 'name' | 'whatsapp'>) => {
+    if (!user) {
+      throw new Error("Usuário não autenticado para atualizar vendedor.");
+    }
+    const { id, ...salespersonData } = salesperson;
+    const docRef = doc(db, 'salespeople', id);
+    await updateDoc(docRef, salespersonData);
+  }, [user]);
+
+  const deleteSalesperson = useCallback(async (salespersonId: string) => {
+    if (!user) {
+      throw new Error("Usuário não autenticado para excluir vendedor.");
+    }
+    await deleteDoc(doc(db, 'salespeople', salespersonId));
   }, [user]);
 
   const updateCompanyLogo = useCallback(async (logoFile: File) => {
@@ -228,6 +227,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     updateClient,
     deleteClient,
     addSalesperson,
+    updateSalesperson,
+    deleteSalesperson,
     updateCompanyLogo,
     getClientsBySalesperson,
     getNewClientsThisMonthBySalesperson,
@@ -243,6 +244,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     updateClient,
     deleteClient,
     addSalesperson,
+    updateSalesperson,
+    deleteSalesperson,
     updateCompanyLogo,
     getClientsBySalesperson,
     getNewClientsThisMonthBySalesperson,

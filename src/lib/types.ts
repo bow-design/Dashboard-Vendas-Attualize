@@ -47,3 +47,22 @@ export interface AuthContextType {
   logout: () => Promise<void>;
   signup: (credentials: LoginCredentials) => Promise<void>;
 }
+
+export interface AppContextType {
+  clients: Client[];
+  salespeople: Salesperson[];
+  topSalespeople: Salesperson[];
+  monthlySales: MonthlySale[];
+  newClientsThisMonth: Record<ClientStatus, number>;
+  companyConfig: CompanyConfig | null;
+  loading: boolean;
+  addClient: (client: Omit<Client, 'id' | 'date' | 'userId'> & { date?: Date }) => Promise<void>;
+  updateClient: (updatedClient: Omit<Client, 'date' | 'userId'> & { date?: Date | Timestamp }) => Promise<void>;
+  deleteClient: (clientId: string) => Promise<void>;
+  addSalesperson: (salesperson: Omit<Salesperson, 'sales' | 'id' | 'userId' | 'avatar'>) => Promise<void>;
+  updateSalesperson: (salesperson: Pick<Salesperson, 'id' | 'name' | 'whatsapp'>) => Promise<void>;
+  deleteSalesperson: (salespersonId: string) => Promise<void>;
+  updateCompanyLogo: (logoFile: File) => Promise<void>;
+  getClientsBySalesperson: (salespersonName: string) => Client[];
+  getNewClientsThisMonthBySalesperson: (salespersonName: string) => Record<ClientStatus, number>;
+}
