@@ -19,7 +19,7 @@ import { useToast } from "@/hooks/use-toast";
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const { login }_ = useAuth();
+  const { login } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
 
@@ -31,6 +31,7 @@ export default function LoginPage() {
         title: "Login bem-sucedido!",
         description: "Você será redirecionado para o dashboard.",
       });
+      router.push('/');
     } catch (error) {
        toast({
         variant: "destructive",

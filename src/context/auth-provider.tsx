@@ -25,7 +25,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = async ({ email, password }: LoginCredentials) => {
     try {
       await signInWithEmailAndPassword(auth, email, password);
-      router.push('/');
+      // O redirecionamento será tratado pelo layout
     } catch (error) {
       console.error("Erro ao fazer login:", error);
       throw error;
