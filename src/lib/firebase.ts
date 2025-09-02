@@ -1,0 +1,18 @@
+import { initializeApp, getApps, getApp } from "firebase/app";
+import { getAuth } from "firebase/auth";
+
+const firebaseConfig = {
+  projectId: "attualize-insights",
+  appId: "1:1097381029385:web:6111880e0b7590b65bbad8",
+  storageBucket: "attualize-insights.firebasestorage.app",
+  apiKey: "AIzaSyCBg90eXXqLRtTpPMnf4BnLzvdZz9czWCw",
+  authDomain: "attualize-insights.firebaseapp.com",
+  measurementId: "",
+  messagingSenderId: "1097381029385"
+};
+
+// Initialize Firebase
+const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
+const auth = getAuth(app);
+
+export { app, auth };

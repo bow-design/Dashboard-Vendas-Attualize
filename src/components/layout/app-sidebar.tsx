@@ -12,15 +12,18 @@ import {
   SidebarFooter,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
-import { LayoutDashboard, Users, Building2, PanelLeft, Upload } from "lucide-react";
+import { LayoutDashboard, Users, Building2, PanelLeft, Upload, LogOut } from "lucide-react";
 import Image from "next/image";
 import { Label } from "@/components/ui/label";
+import { useAuth } from "@/context/auth-provider";
+import { Button } from "../ui/button";
 
 export function AppSidebar() {
   const pathname = usePathname();
   const [logo, setLogo] = useState<string | null>(null);
   const [companyName, setCompanyName] = useState("Attualize");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { user, logout } = useAuth();
 
   const handleLogoChange = (e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -90,16 +93,20 @@ export function AppSidebar() {
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarContent>
-      <SidebarFooter className="p-2">
+      <SidebarFooter className="p-2 flex flex-col gap-2">
           <div className="flex items-center gap-2 p-2 rounded-lg hover:bg-muted">
             <div className="w-10 h-10 rounded-full bg-muted overflow-hidden">
                 <Image src="https://picsum.photos/100/100" width={40} height={40} alt="User Avatar" data-ai-hint="user avatar" />
             </div>
             <div className="group-data-[collapsible=icon]:hidden">
-                <p className="font-semibold text-sm">Usuário</p>
-                <p className="text-xs text-muted-foreground">empresa@email.com</p>
+                <p className="font-semibold text-sm">{user?.email}</p>
+                <p className="text-xs text-muted-foreground">Usuário</p>
             </div>
           </div>
+           <Button variant="outline" onClick={logout} className="group-data-[collapsible=icon]:w-10 group-data-[collapsible=icon]:h-10 group-data-[collapsible=icon]:p-0">
+             <LogOut className="h-4 w-4" />
+             <span className="group-data-[collapsible=icon]:hidden ml-2">Sair</span>
+           </Button>
       </SidebarFooter>
     </Sidebar>
   );
