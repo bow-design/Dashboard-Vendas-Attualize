@@ -27,9 +27,10 @@ import { ClientFormDialog } from "@/components/client-form-dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useAppContext } from "@/context/app-provider";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function ClientesPage() {
-  const { clients, salespeople, addClient, updateClient, deleteClient } = useAppContext();
+  const { clients, salespeople, addClient, updateClient, deleteClient, loading } = useAppContext();
   const [statusFilter, setStatusFilter] = useState<ClientStatus | "Todos">("Todos");
 
   const getStatusVariant = (status: ClientStatus) => {
@@ -52,12 +53,22 @@ export default function ClientesPage() {
     return salesperson ? salesperson.whatsapp : "";
   };
 
-  // Sort clients by ID descending to show newest first
-  const sortedClients = [...clients].sort((a, b) => b.id - a.id);
-
   const filteredClients = statusFilter === "Todos"
-    ? sortedClients
-    : sortedClients.filter(client => client.status === statusFilter);
+    ? clients
+    : clients.filter(client => client.status === statusFilter);
+
+  const renderSkeleton = () => (
+    [...Array(5)].map((_, i) => (
+      <TableRow key={i}>
+        <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+        <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+        <TableCell><Skeleton className="h-4 w-20" /></TableCell>
+        <TableCell><Skeleton className="h-4 w-20" /></TableCell>
+        <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+        <TableCell className="text-right"><Skeleton className="h-8 w-8 ml-auto" /></TableCell>
+      </TableRow>
+    ))
+  )
 
   return (
     <div className="flex-1 p-4 md:p-8 space-y-4">
@@ -104,7 +115,7 @@ export default function ClientesPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredClients.map((client) => {
+              {loading ? renderSkeleton() : filteredClients.map((client) => {
                 const whatsapp = getSalespersonWhatsapp(client.salesperson);
                 return (
                   <TableRow key={client.id}>

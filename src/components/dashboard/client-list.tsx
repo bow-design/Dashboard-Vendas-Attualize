@@ -49,8 +49,12 @@ export function ClientList() {
     return salesperson ? salesperson.whatsapp : '';
   }
   
-  // Sort clients by ID descending to show newest first, and take top 5
-  const recentClients = [...clients].sort((a, b) => b.id - a.id).slice(0, 5);
+  // Sort clients by date descending to show newest first, and take top 5
+  const recentClients = [...clients].sort((a, b) => {
+    const dateA = a.date instanceof Date ? a.date.getTime() : a.date.seconds * 1000;
+    const dateB = b.date instanceof Date ? b.date.getTime() : b.date.seconds * 1000;
+    return dateB - dateA;
+  }).slice(0, 5);
 
 
   return (

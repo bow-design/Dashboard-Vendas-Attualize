@@ -1,18 +1,20 @@
 import type { User } from 'firebase/auth';
+import type { Timestamp } from 'firebase/firestore';
 
 export type ClientStatus = "Negociando" | "Fechado" | "Desistiu" | "Não respondeu";
 
 export interface Client {
-  id: number;
+  id: string;
   name: string;
   salesperson: string;
   city: string;
   status: ClientStatus;
   value: number;
-  date: Date;
+  date: Date | Timestamp;
 }
 
 export interface Salesperson {
+  id: string;
   name: string;
   avatar: string;
   sales: number;

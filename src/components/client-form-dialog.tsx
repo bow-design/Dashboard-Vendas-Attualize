@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, ReactNode } from "react";
+import { useState, ReactNode, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -21,26 +21,43 @@ import { CalendarIcon } from "lucide-react";
 import { Calendar } from "./ui/calendar";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import { Timestamp } from "firebase/firestore";
 
 interface ClientFormDialogProps {
   client?: Client;
   trigger?: ReactNode;
   children?: ReactNode;
-  onClientAdded?: (client: Omit<Client, 'id'>) => void;
+  onClientAdded?: (client: Omit<Client, 'id' | 'date'> & { date?: Date }) => void;
   onClientUpdated?: (client: Client) => void;
 }
 
 export function ClientFormDialog({ client, trigger, children, onClientAdded, onClientUpdated }: ClientFormDialogProps) {
   const { salespeople } = useAppContext();
   const [isOpen, setIsOpen] = useState(false);
-  const [name, setName] = useState(client?.name || "");
-  const [city, setCity] = useState(client?.city || "");
-  const [salesperson, setSalesperson] = useState(client?.salesperson || "");
-  const [status, setStatus] = useState<ClientStatus>(client?.status || "Negociando");
-  const [value, setValue] = useState(client?.value || 0);
-  const [date, setDate] = useState<Date | undefined>(client?.date || new Date());
+  const [name, setName] = useState("");
+  const [city, setCity] = useState("");
+  const [salesperson, setSalesperson] = useState("");
+  const [status, setStatus] = useState<ClientStatus>("Negociando");
+  const [value, setValue] = useState(0);
+  const [date, setDate] = useState<Date | undefined>(new Date());
 
   const isEditing = !!client;
+
+  useEffect(() => {
+    if (client && isOpen) {
+      setName(client.name || "");
+      setCity(client.city || "");
+      setSalesperson(client.salesperson || "");
+      setStatus(client.status || "Negociando");
+      setValue(client.value || 0);
+      const clientDate = client.date;
+      if (clientDate instanceof Timestamp) {
+        setDate(clientDate.toDate());
+      } else if (clientDate instanceof Date) {
+        setDate(clientDate);
+      }
+    }
+  }, [client, isOpen]);
 
   const resetForm = () => {
     if (!isEditing) {
@@ -54,19 +71,25 @@ export function ClientFormDialog({ client, trigger, children, onClientAdded, onC
   };
 
   const handleSubmit = () => {
-    const clientData = {
-      name,
-      city,
-      salesperson,
-      status,
-      value: Number(value) || 0,
-      date: date || new Date(),
-    };
-
     if (isEditing && client) {
-      onClientUpdated?.({ ...client, ...clientData });
+      onClientUpdated?.({
+        id: client.id,
+        name,
+        city,
+        salesperson,
+        status,
+        value: Number(value) || 0,
+        date: date || new Date(),
+      });
     } else {
-      onClientAdded?.(clientData);
+      onClientAdded?.({
+        name,
+        city,
+        salesperson,
+        status,
+        value: Number(value) || 0,
+        date: date || new Date(),
+      });
     }
     setIsOpen(false);
   };
@@ -163,7 +186,7 @@ export function ClientFormDialog({ client, trigger, children, onClientAdded, onC
                 </SelectTrigger>
                 <SelectContent>
                     {salespeople.map(v => (
-                        <SelectItem key={v.name} value={v.name}>{v.name}</SelectItem>
+                        <SelectItem key={v.id} value={v.name}>{v.name}</SelectItem>
                     ))}
                 </SelectContent>
             </Select>

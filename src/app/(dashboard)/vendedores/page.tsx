@@ -62,7 +62,7 @@ export default function VendedoresPage() {
 
   const handleAddSalesperson = () => {
     if (newSalespersonName.trim() && newSalespersonWhatsapp.trim()) {
-      const newSalesperson: Omit<Salesperson, 'sales'> = {
+      const newSalesperson: Omit<Salesperson, 'sales' | 'id'> = {
         name: newSalespersonName,
         avatar: newSalespersonAvatar || `https://i.pravatar.cc/40?u=${newSalespersonName}`,
         whatsapp: newSalespersonWhatsapp,
@@ -182,7 +182,7 @@ export default function VendedoresPage() {
             </TableHeader>
             <TableBody>
               {salespeople.map((vendedor) => (
-                <TableRow key={vendedor.name} onClick={(e) => handleRowClick(vendedor, e)} className="cursor-pointer hover:bg-muted/20">
+                <TableRow key={vendedor.id} onClick={(e) => handleRowClick(vendedor, e)} className="cursor-pointer hover:bg-muted/20">
                     <TableCell className="font-medium">
                         <div className="flex items-center gap-3">
                             <Avatar className="h-9 w-9">
