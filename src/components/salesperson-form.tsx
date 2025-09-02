@@ -19,7 +19,7 @@ interface SalespersonFormProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   salesperson?: Salesperson | null;
-  onSave: (data: { name: string; whatsapp: string }) => Promise<void>;
+  onSave: (data: { name: string; whatsapp: string; id?: string }) => Promise<void>;
 }
 
 export function SalespersonForm({
@@ -51,15 +51,15 @@ export function SalespersonForm({
     if (isSubmitting) return;
 
     setIsSubmitting(true);
-    try {
-      await onSave({ name, whatsapp });
-      onOpenChange(false);
-    } catch (error) {
-      console.error("Falha ao salvar no formulário:", error);
-      // O toast de erro já é exibido na página pai
-    } finally {
-       setIsSubmitting(false);
+    const dataToSave: { name: string; whatsapp: string; id?: string } = { name, whatsapp };
+    if (isEditing && salesperson) {
+      dataToSave.id = salesperson.id;
     }
+    
+    await onSave(dataToSave);
+    
+    setIsSubmitting(false);
+    onOpenChange(false);
   };
 
   return (

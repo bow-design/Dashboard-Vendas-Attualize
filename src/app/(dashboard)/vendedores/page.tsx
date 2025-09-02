@@ -71,12 +71,13 @@ export default function VendedoresPage() {
     router.push(`/vendedores/${encodeURIComponent(salespersonName)}`);
   }
 
-  const handleSaveSalesperson = async (data: { name: string, whatsapp: string }) => {
+  const handleSaveSalesperson = async (data: { name: string; whatsapp: string; id?: string }) => {
     try {
-      if (editingSalesperson) {
+      if (data.id) {
         await updateSalesperson({
-          id: editingSalesperson.id,
-          ...data
+          id: data.id,
+          name: data.name,
+          whatsapp: data.whatsapp,
         });
         toast({
           title: "Sucesso!",
