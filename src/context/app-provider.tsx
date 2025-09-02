@@ -43,8 +43,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const unsubscribeClients = onSnapshot(clientsQuery, (snapshot) => {
       const clientsData = snapshot.docs.map(toClient);
       setClients(clientsData);
-      setLoading(false); 
-    }, () => setLoading(false));
+      setLoading(false); // This handles the case where data arrives
+    }, (error) => {
+      console.error("Error fetching clients:", error);
+      setLoading(false); // Also handle errors
+    });
 
     const salespeopleQuery = query(collection(db, 'salespeople'), where('userId', '==', userId));
     const unsubscribeSalespeople = onSnapshot(salespeopleQuery, (snapshot) => {
@@ -61,8 +64,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
             setCompanyConfig(null);
         }
     });
+
+    // This handles the case where there is no data and onSnapshot doesn't fire immediately
+    const timer = setTimeout(() => {
+        setLoading(false);
+    }, 3000); // Failsafe to turn off loading after 3 seconds
     
     return () => {
+      clearTimeout(timer);
       unsubscribeClients();
       unsubscribeSalespeople();
       unsubscribeCompanyConfig();
@@ -260,3 +269,5 @@ export function useAppContext() {
   }
   return context;
 }
+
+    
