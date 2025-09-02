@@ -63,7 +63,8 @@ export default function VendedoresPage() {
     setAvatarFile(null);
   }
 
-  const handleAddSalesperson = async () => {
+  const handleAddSalesperson = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
     if (newSalespersonName.trim() && newSalespersonWhatsapp.trim()) {
       const newSalespersonData = {
         name: newSalespersonName,
@@ -110,58 +111,62 @@ export default function VendedoresPage() {
                 Preencha os dados para cadastrar um novo vendedor.
               </DialogDescription>
             </DialogHeader>
-            <div className="grid gap-4 py-4">
-              <div className="flex flex-col items-center gap-4">
-                <Label htmlFor="avatar-upload" className="cursor-pointer">
-                  <Avatar className="h-24 w-24">
-                    {avatarPreview ? (
-                      <AvatarImage src={avatarPreview} alt="Avatar do Vendedor" />
-                    ) : (
-                       <div className="w-full h-full flex items-center justify-center bg-muted rounded-full">
-                         <UserIcon className="h-12 w-12 text-muted-foreground" />
-                       </div>
-                    )}
-                    <AvatarFallback>
-                      {newSalespersonName
-                        .split(" ")
-                        .map((n) => n[0])
-                        .join("")}
-                    </AvatarFallback>
-                  </Avatar>
-                </Label>
-                <Input id="avatar-upload" type="file" onChange={handleAvatarChange} className="hidden" accept="image/*" />
-                 <Label htmlFor="avatar-upload" className="text-sm text-primary underline-offset-4 hover:underline cursor-pointer">
-                    Fazer upload de imagem
-                </Label>
+            <form onSubmit={handleAddSalesperson}>
+              <div className="grid gap-4 py-4">
+                <div className="flex flex-col items-center gap-4">
+                  <Label htmlFor="avatar-upload" className="cursor-pointer">
+                    <Avatar className="h-24 w-24">
+                      {avatarPreview ? (
+                        <AvatarImage src={avatarPreview} alt="Avatar do Vendedor" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center bg-muted rounded-full">
+                          <UserIcon className="h-12 w-12 text-muted-foreground" />
+                        </div>
+                      )}
+                      <AvatarFallback>
+                        {newSalespersonName
+                          .split(" ")
+                          .map((n) => n[0])
+                          .join("")}
+                      </AvatarFallback>
+                    </Avatar>
+                  </Label>
+                  <Input id="avatar-upload" type="file" onChange={handleAvatarChange} className="hidden" accept="image/*" />
+                  <Label htmlFor="avatar-upload" className="text-sm text-primary underline-offset-4 hover:underline cursor-pointer">
+                      Fazer upload de imagem
+                  </Label>
+                </div>
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="name" className="text-right">
+                    Nome
+                  </Label>
+                  <Input
+                    id="name"
+                    placeholder="Ex: João Silva"
+                    value={newSalespersonName}
+                    onChange={(e) => setNewSalespersonName(e.target.value)}
+                    className="col-span-3"
+                    required
+                  />
+                </div>
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="whatsapp" className="text-right">
+                    WhatsApp
+                  </Label>
+                  <Input
+                    id="whatsapp"
+                    placeholder="Ex: 5511999998888"
+                    value={newSalespersonWhatsapp}
+                    onChange={(e) => setNewSalespersonWhatsapp(e.target.value)}
+                    className="col-span-3"
+                    required
+                  />
+                </div>
               </div>
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="name" className="text-right">
-                  Nome
-                </Label>
-                <Input
-                  id="name"
-                  placeholder="Ex: João Silva"
-                  value={newSalespersonName}
-                  onChange={(e) => setNewSalespersonName(e.target.value)}
-                  className="col-span-3"
-                />
-              </div>
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="whatsapp" className="text-right">
-                  WhatsApp
-                </Label>
-                <Input
-                  id="whatsapp"
-                  placeholder="Ex: 5511999998888"
-                  value={newSalespersonWhatsapp}
-                  onChange={(e) => setNewSalespersonWhatsapp(e.target.value)}
-                  className="col-span-3"
-                />
-              </div>
-            </div>
-            <DialogFooter>
-                <Button type="submit" onClick={handleAddSalesperson}>Adicionar Vendedor</Button>
-            </DialogFooter>
+              <DialogFooter>
+                  <Button type="submit">Adicionar Vendedor</Button>
+              </DialogFooter>
+            </form>
           </DialogContent>
         </Dialog>
       </div>
