@@ -28,6 +28,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogTrigger,
+  DialogClose,
 } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import type { Salesperson } from "@/lib/types";
@@ -42,7 +43,6 @@ export default function VendedoresPage() {
   const { toast } = useToast();
   const [newSalespersonName, setNewSalespersonName] = useState("");
   const [newSalespersonWhatsapp, setNewSalespersonWhatsapp] = useState("");
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const resetForm = () => {
@@ -65,13 +65,13 @@ export default function VendedoresPage() {
           description: "Novo vendedor adicionado.",
         });
         resetForm();
-        setIsDialogOpen(false); 
+        // The dialog will be closed by the DialogClose button
       } catch (error) {
         console.error("Erro ao adicionar vendedor:", error);
         toast({
           variant: "destructive",
           title: "Erro ao adicionar vendedor",
-          description: "Não foi possível salvar os dados. Tente novamente.",
+          description: "Não foi possível salvar os dados. Verifique suas regras do Firestore e tente novamente.",
         });
       } finally {
         setIsSubmitting(false);
@@ -86,13 +86,6 @@ export default function VendedoresPage() {
     router.push(`/vendedores/${encodeURIComponent(vendedor.name)}`);
   };
 
-  const handleOpenChange = (open: boolean) => {
-    setIsDialogOpen(open);
-    if (!open) {
-      resetForm();
-    }
-  };
-
   return (
     <div className="flex-1 p-4 md:p-8 space-y-4">
       <div className="flex justify-between items-center">
@@ -102,7 +95,7 @@ export default function VendedoresPage() {
             Gerencie sua equipe de vendas.
           </p>
         </div>
-        <Dialog open={isDialogOpen} onOpenChange={handleOpenChange}>
+        <Dialog onOpenChange={(open) => !open && resetForm() }>
           <DialogTrigger asChild>
             <Button>
               <PlusCircle className="mr-2 h-4 w-4" />
@@ -146,9 +139,11 @@ export default function VendedoresPage() {
                 </div>
               </div>
               <DialogFooter>
-                  <Button type="submit" disabled={isSubmitting}>
-                    {isSubmitting ? "Adicionando..." : "Adicionar Vendedor"}
-                  </Button>
+                  <DialogClose asChild>
+                    <Button type="submit" disabled={isSubmitting}>
+                      {isSubmitting ? "Adicionando..." : "Adicionar Vendedor"}
+                    </Button>
+                  </DialogClose>
               </DialogFooter>
             </form>
           </DialogContent>
