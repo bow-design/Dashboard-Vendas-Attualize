@@ -51,7 +51,8 @@ export function SalespersonForm({
     }
   }, [salesperson, open]);
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
     if (!name.trim() || !whatsapp.trim() || isSubmitting) {
       return;
     }
@@ -96,7 +97,7 @@ export function SalespersonForm({
       <DialogContent className="sm:max-w-[425px]" onInteractOutside={(e) => {
           if (isSubmitting) e.preventDefault();
       }}>
-         <form onSubmit={(e) => { e.preventDefault(); handleSubmit(); }}>
+         <form onSubmit={handleSubmit}>
             <DialogHeader>
               <DialogTitle>{isEditing ? "Editar Vendedor" : "Adicionar Novo Vendedor"}</DialogTitle>
               <DialogDescription>
