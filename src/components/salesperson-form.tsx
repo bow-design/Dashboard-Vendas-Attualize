@@ -18,7 +18,6 @@ import type { Salesperson } from "@/lib/types";
 interface SalespersonFormProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onFinished: () => void;
   salesperson?: Salesperson | null;
   addSalesperson: (salesperson: Omit<Salesperson, 'sales' | 'id' | 'userId' | 'avatar'>) => Promise<void>;
   updateSalesperson: (salesperson: Pick<Salesperson, 'id' | 'name' | 'whatsapp'>) => Promise<void>;
@@ -27,7 +26,6 @@ interface SalespersonFormProps {
 export function SalespersonForm({
   open,
   onOpenChange,
-  onFinished,
   salesperson,
   addSalesperson,
   updateSalesperson,
@@ -80,7 +78,7 @@ export function SalespersonForm({
           description: "Novo vendedor adicionado.",
         });
       }
-      onFinished();
+      onOpenChange(false);
     } catch (error) {
       console.error("Erro ao salvar vendedor:", error);
       toast({

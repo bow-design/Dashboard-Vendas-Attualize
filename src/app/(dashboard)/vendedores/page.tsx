@@ -162,7 +162,6 @@ export default function VendedoresPage() {
         salesperson={editingSalesperson}
         addSalesperson={addSalesperson}
         updateSalesperson={updateSalesperson}
-        onFinished={() => setIsFormOpen(false)}
       />
     </>
   );
