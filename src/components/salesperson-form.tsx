@@ -13,26 +13,21 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { useToast } from "@/hooks/use-toast";
 import type { Salesperson } from "@/lib/types";
 
 interface SalespersonFormProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   salesperson?: Salesperson | null;
-  addSalesperson: (salesperson: Omit<Salesperson, 'id' | 'userId' | 'sales' | 'avatar'>) => Promise<void>;
-  updateSalesperson: (salesperson: Pick<Salesperson, 'id' | 'name' | 'whatsapp'>) => Promise<void>;
+  onSave: (data: { name: string; whatsapp: string }) => Promise<void>;
 }
 
 export function SalespersonForm({
   open,
   onOpenChange,
   salesperson,
-  addSalesperson,
-  updateSalesperson,
+  onSave,
 }: SalespersonFormProps) {
-  const { toast } = useToast();
-
   const [name, setName] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -53,42 +48,16 @@ export function SalespersonForm({
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!name.trim() || !whatsapp.trim() || isSubmitting) {
-      return;
-    }
+    if (isSubmitting) return;
 
     setIsSubmitting(true);
     try {
-      if (isEditing && salesperson) {
-        await updateSalesperson({
-            id: salesperson.id,
-            name,
-            whatsapp,
-        });
-        toast({
-          title: "Sucesso!",
-          description: "Vendedor atualizado.",
-        });
-      } else {
-        await addSalesperson({
-          name: name,
-          whatsapp: whatsapp,
-        });
-        toast({
-          title: "Sucesso!",
-          description: "Novo vendedor adicionado.",
-        });
-      }
-      onOpenChange(false);
+      await onSave({ name, whatsapp });
     } catch (error) {
-      console.error("Erro ao salvar vendedor:", error);
-      toast({
-        variant: "destructive",
-        title: "Erro ao salvar vendedor",
-        description: "Não foi possível salvar os dados. Tente novamente.",
-      });
+      // Erro já é tratado na página, mas podemos logar aqui se necessário
+      console.error("Falha ao salvar no formulário:", error);
     } finally {
-      setIsSubmitting(false);
+       setIsSubmitting(false);
     }
   };
 

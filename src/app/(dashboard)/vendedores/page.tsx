@@ -42,12 +42,14 @@ import { PlusCircle, MoreHorizontal } from "lucide-react";
 import { useAppContext } from "@/context/app-provider";
 import { SalespersonForm } from "@/components/salesperson-form";
 import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
+import { useToast } from "@/hooks/use-toast";
 
 export default function VendedoresPage() {
   const router = useRouter();
   const { salespeople, addSalesperson, updateSalesperson, deleteSalesperson } = useAppContext();
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingSalesperson, setEditingSalesperson] = useState<Salesperson | null>(null);
+  const { toast } = useToast();
 
   const handleOpenAddForm = () => {
     setEditingSalesperson(null);
@@ -61,11 +63,46 @@ export default function VendedoresPage() {
 
   const handleDelete = (salespersonId: string) => {
     deleteSalesperson(salespersonId);
+    toast({ title: "Sucesso!", description: "Vendedor excluído." });
   }
 
   const navigateToDashboard = (salespersonName: string) => {
     router.push(`/vendedores/${encodeURIComponent(salespersonName)}`);
   }
+
+  const handleSaveSalesperson = async (data: { name: string, whatsapp: string }) => {
+    try {
+      if (editingSalesperson) {
+        await updateSalesperson({
+          id: editingSalesperson.id,
+          name: data.name,
+          whatsapp: data.whatsapp,
+        });
+        toast({
+          title: "Sucesso!",
+          description: "Vendedor atualizado.",
+        });
+      } else {
+        await addSalesperson({
+          name: data.name,
+          whatsapp: data.whatsapp,
+        });
+        toast({
+          title: "Sucesso!",
+          description: "Novo vendedor adicionado.",
+        });
+      }
+      setIsFormOpen(false);
+    } catch (error) {
+      console.error("Erro ao salvar vendedor:", error);
+      toast({
+        variant: "destructive",
+        title: "Erro ao salvar vendedor",
+        description: "Não foi possível salvar os dados. Tente novamente.",
+      });
+    }
+  };
+
 
   return (
     <>
@@ -167,8 +204,7 @@ export default function VendedoresPage() {
         open={isFormOpen}
         onOpenChange={setIsFormOpen}
         salesperson={editingSalesperson}
-        addSalesperson={addSalesperson}
-        updateSalesperson={updateSalesperson}
+        onSave={handleSaveSalesperson}
       />
     </>
   );
