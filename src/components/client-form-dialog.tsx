@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -24,7 +25,7 @@ import { Timestamp } from "firebase/firestore";
 
 interface ClientFormDialogProps {
   client?: Client;
-  onClientAdded?: (client: Omit<Client, 'id' | 'date' | 'userId'> & { date?: Date }) => void;
+  onClientAdded?: (client: Omit<Client, 'id' | 'userId' | 'date'> & { date?: Date }) => void;
   onClientUpdated?: (client: Client) => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;

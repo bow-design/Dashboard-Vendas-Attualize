@@ -1,3 +1,4 @@
+
 import type { User } from 'firebase/auth';
 import type { Timestamp } from 'firebase/firestore';
 
@@ -56,10 +57,10 @@ export interface AppContextType {
   newClientsThisMonth: Record<ClientStatus, number>;
   companyConfig: CompanyConfig | null;
   loading: boolean;
-  addClient: (client: Omit<Client, 'id' | 'date' | 'userId'> & { date?: Date }) => Promise<void>;
+  addClient: (client: Omit<Client, 'id' | 'userId' | 'date'> & { date?: Date }) => Promise<void>;
   updateClient: (updatedClient: Client) => Promise<void>;
   deleteClient: (clientId: string) => Promise<void>;
-  addSalesperson: (salesperson: Omit<Salesperson, 'sales' | 'id' | 'userId'>) => Promise<void>;
+  addSalesperson: (salesperson: Omit<Salesperson, 'id' | 'userId' | 'sales' | 'avatar'>) => Promise<void>;
   updateSalesperson: (salesperson: Pick<Salesperson, 'id' | 'name' | 'whatsapp'>) => Promise<void>;
   deleteSalesperson: (salespersonId: string) => Promise<void>;
   updateCompanyLogo: (logoFile: File) => Promise<void>;

@@ -1,16 +1,16 @@
+
 "use client";
 
 import { createContext, useContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
 import { monthlySales as initialMonthlySales } from '@/lib/data';
 import type { Client, ClientStatus, MonthlySale, Salesperson, CompanyConfig, AppContextType } from '@/lib/types';
 import { db, storage } from '@/lib/firebase';
-import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, Timestamp, query, where } from 'firebase/firestore';
+import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, Timestamp, query, where, getDocs } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { useAuth } from './auth-provider';
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
-// Helper to convert Firestore Timestamps to Dates
 const toClient = (doc: any): Client => {
   const data = doc.data();
   return {
@@ -40,47 +40,58 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const userId = user.uid;
 
     const setupListener = (collectionName: string, setData: (data: any[]) => void, transform?: (doc: any) => any) => {
-      return new Promise<() => void>((resolve, reject) => {
-        const q = query(collection(db, collectionName), where('userId', '==', userId));
-        const unsubscribe = onSnapshot(q, (snapshot) => {
-          const data = snapshot.docs.map(transform || ((doc: any) => ({ id: doc.id, ...doc.data() })));
-          setData(data);
-          resolve(unsubscribe); // Resolve with the unsubscribe function once the first snapshot is received.
-        }, (error) => {
-          console.error(`Error fetching ${collectionName}:`, error);
-          reject(error); // Reject the promise on error.
-        });
+      const q = query(collection(db, collectionName), where('userId', '==', userId));
+      return onSnapshot(q, (snapshot) => {
+        const data = snapshot.docs.map(transform || ((doc: any) => ({ id: doc.id, ...doc.data() })));
+        setData(data);
+      }, (error) => {
+        console.error(`Error fetching ${collectionName}:`, error);
       });
     };
 
-    const listenersPromise = Promise.all([
-      setupListener('clients', setClients, toClient),
-      setupListener('salespeople', setSalespeople),
-      setupListener('companyConfig', (data) => setCompanyConfig(data.length > 0 ? data[0] : null)),
-    ]);
+    const initialLoad = async () => {
+      try {
+        const clientQuery = query(collection(db, "clients"), where("userId", "==", userId));
+        await getDocs(clientQuery);
 
-    listenersPromise.then((unsubs) => {
-      setLoading(false);
-      // Return a function that unsubscribes from all listeners on cleanup.
-      return () => unsubs.forEach(unsub => unsub());
-    }).catch(error => {
-      console.error("Failed to setup listeners:", error);
-      setLoading(false);
+        const unsubClients = setupListener('clients', setClients, toClient);
+        const unsubSalespeople = setupListener('salespeople', setSalespeople);
+        const unsubConfig = setupListener('companyConfig', (data) => setCompanyConfig(data.length > 0 ? data[0] : null));
+        
+        return [unsubClients, unsubSalespeople, unsubConfig];
+      } catch (error) {
+        console.error("Initial data load failed: ", error);
+        return [];
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    let unsubscribers: (() => void)[] = [];
+    initialLoad().then(unsubs => {
+        unsubscribers = unsubs;
     });
 
+    return () => {
+      unsubscribers.forEach(unsub => unsub());
+    };
+
   }, [user]);
 
-  const addClient = useCallback(async (client: Omit<Client, 'id' | 'date' | 'userId'> & { date?: Date }) => {
+  const addClient = useCallback(async (clientData: Omit<Client, 'id' | 'userId' | 'date'> & { date?: Date }) => {
     if (!user) throw new Error("Usuário não autenticado para adicionar cliente.");
     
-    const clientData = {
-      ...client,
-      date: Timestamp.fromDate(client.date || new Date()),
+    const fullClientData = {
+      name: clientData.name || "",
+      city: clientData.city || "",
+      salesperson: clientData.salesperson || "",
+      status: clientData.status || "Negociando",
+      value: clientData.value || 0,
+      date: Timestamp.fromDate(clientData.date || new Date()),
       userId: user.uid,
     };
-    await addDoc(collection(db, 'clients'), clientData);
+    await addDoc(collection(db, 'clients'), fullClientData);
   }, [user]);
-
 
   const updateClient = useCallback(async (updatedClient: Client) => {
      if (!user) throw new Error("Usuário não autenticado para atualizar cliente.");
@@ -99,15 +110,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await deleteDoc(doc(db, 'clients', clientId));
   }, [user]);
 
-  const addSalesperson = useCallback(async (salesperson: Omit<Salesperson, 'sales'| 'id' | 'userId' | 'avatar'>) => {
+  const addSalesperson = useCallback(async (salespersonData: Omit<Salesperson, 'id' | 'userId' | 'sales' | 'avatar'>) => {
     if (!user) throw new Error("Usuário não autenticado para adicionar vendedor.");
     
     const newSalespersonData = {
-      name: salesperson.name,
-      whatsapp: salesperson.whatsapp,
+      name: salespersonData.name,
+      whatsapp: salespersonData.whatsapp,
       sales: 0,
       userId: user.uid,
-      avatar: salesperson.avatar || ''
+      avatar: ''
     };
 
     await addDoc(collection(db, 'salespeople'), newSalespersonData);
@@ -254,5 +265,3 @@ export function useAppContext() {
   }
   return context;
 }
-
-    

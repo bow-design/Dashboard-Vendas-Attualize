@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -19,7 +20,7 @@ interface SalespersonFormProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   salesperson?: Salesperson | null;
-  addSalesperson: (salesperson: Omit<Salesperson, 'sales' | 'id' | 'userId' | 'avatar'>) => Promise<void>;
+  addSalesperson: (salesperson: Omit<Salesperson, 'id' | 'userId' | 'sales' | 'avatar'>) => Promise<void>;
   updateSalesperson: (salesperson: Pick<Salesperson, 'id' | 'name' | 'whatsapp'>) => Promise<void>;
 }
 
@@ -44,10 +45,9 @@ export function SalespersonForm({
       setWhatsapp(salesperson.whatsapp);
     } 
     if (!open) {
-      // Reset form when dialog is closed
       setName("");
       setWhatsapp("");
-      setIsSubmitting(false); // Ensure submitting state is reset
+      setIsSubmitting(false); 
     }
   }, [salesperson, open]);
 
@@ -79,7 +79,7 @@ export function SalespersonForm({
           description: "Novo vendedor adicionado.",
         });
       }
-      onOpenChange(false); // Close dialog on success
+      onOpenChange(false);
     } catch (error) {
       console.error("Erro ao salvar vendedor:", error);
       toast({
@@ -88,7 +88,6 @@ export function SalespersonForm({
         description: "Não foi possível salvar os dados. Tente novamente.",
       });
     } finally {
-      // This will run regardless of success or failure
       setIsSubmitting(false);
     }
   };
