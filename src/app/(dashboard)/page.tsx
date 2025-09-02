@@ -6,12 +6,11 @@ import { MobileSidebarTrigger } from "@/components/layout/app-sidebar";
 
 export default function DashboardPage() {
   return (
-    <div className="flex min-h-screen w-full flex-col">
-      <header className="sticky top-0 flex h-16 items-center gap-4 border-b bg-background px-4 md:px-6 z-10">
+    <div className="flex min-h-screen w-full flex-col bg-transparent">
+      <header className="sticky top-0 flex h-16 items-center gap-4 border-b border-border/20 bg-transparent px-4 md:px-6 z-10 backdrop-blur-sm">
         <MobileSidebarTrigger />
         <div className="flex-1">
-            <h1 className="font-semibold text-xl">Clientes Attualize</h1>
-            <p className="text-sm text-muted-foreground">Situação clientes</p>
+            <h1 className="font-semibold text-xl text-foreground">PERFORMANCE DE VENDAS</h1>
         </div>
       </header>
       <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">

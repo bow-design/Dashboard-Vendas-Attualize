@@ -8,27 +8,24 @@ import { ChartTooltipContent, ChartContainer } from "@/components/ui/chart";
 const chartConfig = {
   total: {
     label: "Total",
-    color: "hsl(var(--accent))",
+    color: "hsl(var(--chart-1))",
   },
 };
 
 export function SalesChart() {
   return (
-    <Card>
+    <Card className="bg-card/50">
       <CardHeader>
-        <CardTitle>Vendas Mensais</CardTitle>
-        <CardDescription>
-          Valor total de vendas de todos os vendedores a cada mês.
-        </CardDescription>
+        <CardTitle>FATURAMENTO ANO SELECIONADO vs ANO ANTERIOR</CardTitle>
       </CardHeader>
       <CardContent>
         <ChartContainer config={chartConfig} className="h-80 w-full">
             <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={monthlySales} margin={{ top: 20, right: 20, left: -10, bottom: 5 }}>
+                <BarChart data={monthlySales} margin={{ top: 20, right: 20, left: -20, bottom: 5 }}>
                     <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
-                    <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `R$${value / 1000}k`} />
+                    <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `R$ ${value / 1000000} Mi`} />
                     <Tooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
-                    <Bar dataKey="total" fill="hsl(var(--accent))" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="total" fill="hsl(var(--chart-1))" radius={[4, 4, 0, 0]} />
                 </BarChart>
             </ResponsiveContainer>
         </ChartContainer>

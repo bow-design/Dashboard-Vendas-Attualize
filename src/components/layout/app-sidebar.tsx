@@ -18,7 +18,7 @@ export function AppSidebar() {
   const pathname = usePathname();
 
   return (
-    <Sidebar collapsible="icon" className="border-r bg-card">
+    <Sidebar collapsible="icon" className="border-r bg-card/50">
       <SidebarHeader className="h-16 justify-center items-center group-data-[collapsible=icon]:h-12 group-data-[collapsible=icon]:p-0">
         <div className="flex items-center gap-2 p-2">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" className="h-8 w-8 text-primary group-data-[collapsible=icon]:h-6 group-data-[collapsible=icon]:w-6 transition-all">

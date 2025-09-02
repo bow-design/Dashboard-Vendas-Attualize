@@ -32,7 +32,7 @@ export function ClientList() {
   };
 
   return (
-    <Card>
+    <Card className="bg-card/50">
       <CardHeader>
         <CardTitle>Clientes</CardTitle>
         <CardDescription>
@@ -51,7 +51,7 @@ export function ClientList() {
           </TableHeader>
           <TableBody>
             {clients.map((client, index) => (
-              <TableRow key={index}>
+              <TableRow key={index} className="border-border/50">
                 <TableCell className="font-medium">{client.name}</TableCell>
                 <TableCell>
                   <div className="flex items-center gap-2">
