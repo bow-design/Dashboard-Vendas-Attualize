@@ -2,13 +2,14 @@
 
 import { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { clients as initialClients, vendedores as initialVendedores, monthlySales as initialMonthlySales } from '@/lib/data';
-import type { Client, MonthlySale, Salesperson } from '@/lib/types';
+import type { Client, ClientStatus, MonthlySale, Salesperson } from '@/lib/types';
 
 interface AppContextType {
   clients: Client[];
   salespeople: Salesperson[];
   topSalespeople: Salesperson[];
   monthlySales: MonthlySale[];
+  newClientsThisMonth: Record<ClientStatus, number>;
   addClient: (client: Omit<Client, 'id'>) => void;
   updateClient: (updatedClient: Client) => void;
   deleteClient: (clientId: number) => void;
@@ -23,6 +24,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [salespeople, setSalespeople] = useState<Salesperson[]>(initialVendedores);
   const [topSalespeople, setTopSalespeople] = useState<Salesperson[]>([]);
   const [monthlySales, setMonthlySales] = useState<MonthlySale[]>(initialMonthlySales);
+  const [newClientsThisMonth, setNewClientsThisMonth] = useState<Record<ClientStatus, number>>({
+    "Negociando": 0,
+    "Fechado": 0,
+    "Desistiu": 0,
+    "Não respondeu": 0
+  });
 
   const calculateSales = (allClients: Client[], allSalespeople: Salesperson[]) => {
       const salesMap = allSalespeople.reduce((acc, s) => {
@@ -54,6 +61,28 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
     return newMonthlySales;
   }
+
+  const calculateNewClientsThisMonth = (allClients: Client[]) => {
+    const now = new Date();
+    const currentMonth = now.getMonth();
+    const currentYear = now.getFullYear();
+
+    const counts: Record<ClientStatus, number> = {
+      "Negociando": 0,
+      "Fechado": 0,
+      "Desistiu": 0,
+      "Não respondeu": 0,
+    };
+
+    allClients.forEach(client => {
+      const clientMonth = client.date.getMonth();
+      const clientYear = client.date.getFullYear();
+      if(clientYear === currentYear && clientMonth === currentMonth) {
+        counts[client.status]++;
+      }
+    });
+    return counts;
+  }
   
   useEffect(() => {
     const updatedSalespeople = calculateSales(clients, salespeople);
@@ -64,6 +93,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     const newMonthlySales = calculateMonthlySales(clients);
     setMonthlySales(newMonthlySales);
+
+    const newClientsCounts = calculateNewClientsThisMonth(clients);
+    setNewClientsThisMonth(newClientsCounts);
 
   }, [clients]);
   
@@ -93,6 +125,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     salespeople,
     topSalespeople,
     monthlySales,
+    newClientsThisMonth,
     addClient,
     updateClient,
     deleteClient,

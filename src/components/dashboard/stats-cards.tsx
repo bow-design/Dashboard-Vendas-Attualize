@@ -7,36 +7,39 @@ import {
 import { Handshake, CheckCircle, XCircle } from "lucide-react";
 import { WhatsappIcon } from "../icons/whatsapp-icon";
 import type { ClientStatus } from "@/lib/types";
+import { useAppContext } from "@/context/app-provider";
 
 interface StatsCardsProps {
   statusCounts: Record<ClientStatus, number>;
 }
 
 export function StatsCards({ statusCounts }: StatsCardsProps) {
+  const { newClientsThisMonth } = useAppContext();
+
   const stats = [
     {
       title: "Negociando",
       value: statusCounts["Negociando"] || 0,
       icon: <Handshake className="h-5 w-5 text-muted-foreground" />,
-      change: "+2 este mês",
+      change: `+${newClientsThisMonth.Negociando || 0} este mês`,
     },
     {
       title: "Fechado",
       value: statusCounts["Fechado"] || 0,
       icon: <CheckCircle className="h-5 w-5 text-muted-foreground" />,
-      change: "+5 este mês",
+      change: `+${newClientsThisMonth.Fechado || 0} este mês`,
     },
     {
       title: "Desistiu",
       value: statusCounts["Desistiu"] || 0,
       icon: <XCircle className="h-5 w-5 text-muted-foreground" />,
-      change: "0 este mês",
+      change: `+${newClientsThisMonth.Desistiu || 0} este mês`,
     },
     {
       title: "Não respondeu",
       value: statusCounts["Não respondeu"] || 0,
       icon: <WhatsappIcon className="h-5 w-5 text-muted-foreground" />,
-      change: "+1 este mês",
+      change: `+${newClientsThisMonth["Não respondeu"] || 0} este mês`,
     },
   ];
 
