@@ -30,15 +30,15 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { vendedores } from "@/lib/data";
 import type { Salesperson } from "@/lib/types";
 import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
 import Link from "next/link";
 import { PlusCircle, User as UserIcon } from "lucide-react";
+import { useAppContext } from "@/context/app-provider";
 
 export default function VendedoresPage() {
   const router = useRouter();
-  const [salespeople, setSalespeople] = useState<Salesperson[]>(vendedores);
+  const { salespeople, addSalesperson } = useAppContext();
   const [newSalespersonName, setNewSalespersonName] = useState("");
   const [newSalespersonWhatsapp, setNewSalespersonWhatsapp] = useState("");
   const [newSalespersonAvatar, setNewSalespersonAvatar] = useState<string | null>(null);
@@ -55,6 +55,12 @@ export default function VendedoresPage() {
     }
   };
 
+  const resetForm = () => {
+    setNewSalespersonName("");
+    setNewSalespersonWhatsapp("");
+    setNewSalespersonAvatar(null);
+  }
+
   const handleAddSalesperson = () => {
     if (newSalespersonName.trim() && newSalespersonWhatsapp.trim()) {
       const newSalesperson: Salesperson = {
@@ -63,22 +69,13 @@ export default function VendedoresPage() {
         sales: 0,
         whatsapp: newSalespersonWhatsapp,
       };
-      setSalespeople([...salespeople, newSalesperson]);
-      setNewSalespersonName("");
-      setNewSalespersonWhatsapp("");
-      setNewSalespersonAvatar(null);
+      addSalesperson(newSalesperson);
+      resetForm();
       setIsDialogOpen(false); 
     }
   };
   
-  const resetForm = () => {
-    setNewSalespersonName("");
-    setNewSalespersonWhatsapp("");
-    setNewSalespersonAvatar(null);
-  }
-
   const handleRowClick = (vendedor: Salesperson, e: React.MouseEvent<HTMLTableRowElement>) => {
-    // Evita a navegação se o clique foi em um elemento interativo como o botão do WhatsApp
     if ((e.target as HTMLElement).closest('a, button')) {
       return;
     }
@@ -120,7 +117,9 @@ export default function VendedoresPage() {
                     {newSalespersonAvatar ? (
                       <AvatarImage src={newSalespersonAvatar} alt="Avatar do Vendedor" />
                     ) : (
-                       <UserIcon className="h-12 w-12 text-muted-foreground" />
+                       <div className="w-full h-full flex items-center justify-center bg-muted rounded-full">
+                         <UserIcon className="h-12 w-12 text-muted-foreground" />
+                       </div>
                     )}
                     <AvatarFallback>
                       {newSalespersonName

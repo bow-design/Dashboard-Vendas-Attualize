@@ -1,10 +1,12 @@
 import { Trophy, BarChart2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { topSalespeople } from "@/lib/data";
 import { cn } from "@/lib/utils";
+import { useAppContext } from "@/context/app-provider";
 
 export function TopSalespeople() {
+  const { topSalespeople } = useAppContext();
+
   const getTrophyColor = (index: number) => {
     if (index === 0) return "text-yellow-400";
     if (index === 1) return "text-gray-300";
@@ -32,7 +34,7 @@ export function TopSalespeople() {
               <div className="col-span-2 flex items-center gap-2">
                 <Avatar className="h-8 w-8">
                   <AvatarImage
-                    src={`https://i.pravatar.cc/40?u=${salesperson.name}`}
+                    src={salesperson.avatar}
                     alt={salesperson.name}
                     data-ai-hint="person avatar"
                   />

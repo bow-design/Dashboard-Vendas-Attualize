@@ -6,31 +6,32 @@ import {
 } from "@/components/ui/card";
 import { Handshake, CheckCircle, XCircle } from "lucide-react";
 import { WhatsappIcon } from "../icons/whatsapp-icon";
+import type { ClientStatus } from "@/lib/types";
 
-export function StatsCards() {
+interface StatsCardsProps {
+  statusCounts: Record<ClientStatus, number>;
+}
+
+export function StatsCards({ statusCounts }: StatsCardsProps) {
   const stats = [
     {
       title: "Negociando",
-      value: "1,234",
-      change: "+19% do último mês",
+      value: statusCounts["Negociando"] || 0,
       icon: <Handshake className="h-5 w-5 text-muted-foreground" />,
     },
     {
       title: "Fechado",
-      value: "876",
-      change: "+20.1% do último mês",
+      value: statusCounts["Fechado"] || 0,
       icon: <CheckCircle className="h-5 w-5 text-muted-foreground" />,
     },
     {
       title: "Desistiu",
-      value: "123",
-      change: "-2% do último mês",
+      value: statusCounts["Desistiu"] || 0,
       icon: <XCircle className="h-5 w-5 text-muted-foreground" />,
     },
     {
       title: "Não respondeu",
-      value: "57",
-      change: "+5 desde ontem",
+      value: statusCounts["Não respondeu"] || 0,
       icon: <WhatsappIcon className="h-5 w-5 text-muted-foreground" />,
     },
   ];
@@ -45,7 +46,7 @@ export function StatsCards() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{stat.value}</div>
-            <p className="text-xs text-muted-foreground">{stat.change}</p>
+            {/* <p className="text-xs text-muted-foreground">{stat.change}</p> */}
           </CardContent>
         </Card>
       ))}

@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { useParams } from "next/navigation";
 import {
   Card,
@@ -19,12 +18,10 @@ import {
 } from "@/components/ui/table";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { clients as initialClients, vendedores } from "@/lib/data";
-import type { Salesperson, Client, ClientStatus } from "@/lib/types";
-import { Handshake, CheckCircle, XCircle, MoreHorizontal } from "lucide-react";
+import type { ClientStatus, Client } from "@/lib/types";
+import { Handshake, CheckCircle, XCircle, MoreHorizontal, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
 import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
 import {
   DropdownMenu,
@@ -36,16 +33,16 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ClientFormDialog } from "@/components/client-form-dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-
+import { useAppContext } from "@/context/app-provider";
 
 export default function VendedorDetailPage() {
   const params = useParams();
   const name = decodeURIComponent(params.name as string);
 
-  const salesperson = vendedores.find((v) => v.name === name);
-  const [salespersonClients, setSalespersonClients] = useState<Client[]>(
-    initialClients.filter((c) => c.salesperson === name)
-  );
+  const { salespeople, getClientsBySalesperson, updateClient, deleteClient } = useAppContext();
+  
+  const salesperson = salespeople.find((v) => v.name === name);
+  const salespersonClients = getClientsBySalesperson(name);
 
   if (!salesperson) {
     return (
@@ -53,14 +50,6 @@ export default function VendedorDetailPage() {
         <p>Vendedor não encontrado.</p>
       </div>
     );
-  }
-  
-  const handleClientUpdated = (client: Client) => {
-    setSalespersonClients(salespersonClients.map(c => c.id === client.id ? client : c));
-  }
-
-  const handleClientDeleted = (clientId: number) => {
-    setSalespersonClients(salespersonClients.filter(c => c.id !== clientId));
   }
 
   const getStatusCounts = (clients: Client[]) => {
@@ -193,7 +182,7 @@ export default function VendedorDetailPage() {
                           <DropdownMenuLabel>Ações</DropdownMenuLabel>
                            <ClientFormDialog
                               client={client}
-                              onClientUpdated={handleClientUpdated}
+                              onClientUpdated={updateClient}
                               trigger={<DropdownMenuItem onSelect={(e) => e.preventDefault()}>Editar</DropdownMenuItem>}
                            />
                           <DropdownMenuSeparator />
@@ -210,7 +199,7 @@ export default function VendedorDetailPage() {
                               </AlertDialogHeader>
                               <AlertDialogFooter>
                                 <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                <AlertDialogAction onClick={() => handleClientDeleted(client.id)}>Excluir</AlertDialogAction>
+                                <AlertDialogAction onClick={() => deleteClient(client.id)}>Excluir</AlertDialogAction>
                               </AlertDialogFooter>
                             </AlertDialogContent>
                           </AlertDialog>

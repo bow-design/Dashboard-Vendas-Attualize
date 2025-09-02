@@ -15,17 +15,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Client, ClientStatus } from "@/lib/types";
-import { vendedores } from "@/lib/data";
+import { useAppContext } from "@/context/app-provider";
 
 interface ClientFormDialogProps {
   client?: Client;
   trigger?: ReactNode;
   children?: ReactNode;
-  onClientAdded?: (client: Client) => void;
+  onClientAdded?: (client: Omit<Client, 'id'>) => void;
   onClientUpdated?: (client: Client) => void;
 }
 
 export function ClientFormDialog({ client, trigger, children, onClientAdded, onClientUpdated }: ClientFormDialogProps) {
+  const { salespeople } = useAppContext();
   const [isOpen, setIsOpen] = useState(false);
   const [name, setName] = useState(client?.name || "");
   const [city, setCity] = useState(client?.city || "");
@@ -44,17 +45,22 @@ export function ClientFormDialog({ client, trigger, children, onClientAdded, onC
   };
 
   const handleSubmit = () => {
-    const clientData: Client = {
-      id: client?.id || Date.now(),
-      name,
-      city,
-      salesperson,
-      status,
-    };
-
-    if (isEditing) {
+    if (isEditing && client) {
+      const clientData: Client = {
+        ...client,
+        name,
+        city,
+        salesperson,
+        status,
+      };
       onClientUpdated?.(clientData);
     } else {
+       const clientData: Omit<Client, 'id'> = {
+        name,
+        city,
+        salesperson,
+        status,
+      };
       onClientAdded?.(clientData);
     }
     setIsOpen(false);
@@ -111,7 +117,7 @@ export function ClientFormDialog({ client, trigger, children, onClientAdded, onC
                     <SelectValue placeholder="Selecione um vendedor" />
                 </SelectTrigger>
                 <SelectContent>
-                    {vendedores.map(v => (
+                    {salespeople.map(v => (
                         <SelectItem key={v.name} value={v.name}>{v.name}</SelectItem>
                     ))}
                 </SelectContent>

@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import {
   Table,
   TableBody,
@@ -13,8 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
-import { clients as initialClients, vendedores } from "@/lib/data";
-import type { Client, ClientStatus } from "@/lib/types";
+import type { ClientStatus } from "@/lib/types";
 import { MoreHorizontal } from "lucide-react";
 import {
   DropdownMenu,
@@ -23,12 +21,13 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+} from "@/components/ui/dropdown-menu";
 import { ClientFormDialog } from "../client-form-dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "../ui/alert-dialog";
+import { useAppContext } from "@/context/app-provider";
 
 export function ClientList() {
-  const [clients, setClients] = useState<Client[]>(initialClients);
+  const { clients, salespeople, updateClient, deleteClient } = useAppContext();
 
   const getStatusVariant = (status: ClientStatus) => {
     switch (status) {
@@ -46,24 +45,20 @@ export function ClientList() {
   };
 
   const getSalespersonWhatsapp = (name: string) => {
-    const salesperson = vendedores.find(v => v.name === name);
+    const salesperson = salespeople.find(v => v.name === name);
     return salesperson ? salesperson.whatsapp : '';
   }
+  
+  // Sort clients by ID descending to show newest first, and take top 5
+  const recentClients = [...clients].sort((a, b) => b.id - a.id).slice(0, 5);
 
-  const handleClientUpdated = (client: Client) => {
-    setClients(clients.map(c => c.id === client.id ? client : c));
-  }
-
-  const handleClientDeleted = (clientId: number) => {
-    setClients(clients.filter(c => c.id !== clientId));
-  }
 
   return (
     <Card className="bg-card/50">
       <CardHeader>
-        <CardTitle>Clientes</CardTitle>
+        <CardTitle>Clientes Recentes</CardTitle>
         <CardDescription>
-          Uma lista dos seus clientes recentes.
+          Uma lista dos seus 5 clientes mais recentes.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -78,7 +73,7 @@ export function ClientList() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {clients.map((client) => {
+            {recentClients.map((client) => {
               const whatsapp = getSalespersonWhatsapp(client.salesperson);
               return (
                 <TableRow key={client.id} className="border-border/50">
@@ -113,7 +108,7 @@ export function ClientList() {
                         <DropdownMenuLabel>Ações</DropdownMenuLabel>
                         <ClientFormDialog
                           client={client}
-                          onClientUpdated={handleClientUpdated}
+                          onClientUpdated={updateClient}
                           trigger={<DropdownMenuItem onSelect={(e) => e.preventDefault()}>Editar</DropdownMenuItem>}
                         />
                         <DropdownMenuSeparator />
@@ -130,7 +125,7 @@ export function ClientList() {
                             </AlertDialogHeader>
                             <AlertDialogFooter>
                               <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                              <AlertDialogAction onClick={() => handleClientDeleted(client.id)}>Excluir</AlertDialogAction>
+                              <AlertDialogAction onClick={() => deleteClient(client.id)}>Excluir</AlertDialogAction>
                             </AlertDialogFooter>
                           </AlertDialogContent>
                         </AlertDialog>

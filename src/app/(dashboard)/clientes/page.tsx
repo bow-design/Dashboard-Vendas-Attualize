@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import {
   Table,
   TableBody,
@@ -13,8 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
-import { clients as initialClients, vendedores } from "@/lib/data";
-import type { Client, ClientStatus } from "@/lib/types";
+import type { ClientStatus } from "@/lib/types";
 import { MoreHorizontal, PlusCircle } from "lucide-react";
 import {
   DropdownMenu,
@@ -26,9 +24,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ClientFormDialog } from "@/components/client-form-dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { useAppContext } from "@/context/app-provider";
 
 export default function ClientesPage() {
-  const [clients, setClients] = useState<Client[]>(initialClients);
+  const { clients, salespeople, addClient, updateClient, deleteClient } = useAppContext();
 
   const getStatusVariant = (status: ClientStatus) => {
     switch (status) {
@@ -46,21 +45,12 @@ export default function ClientesPage() {
   };
 
   const getSalespersonWhatsapp = (name: string) => {
-    const salesperson = vendedores.find((v) => v.name === name);
+    const salesperson = salespeople.find((v) => v.name === name);
     return salesperson ? salesperson.whatsapp : "";
   };
 
-  const handleClientAdded = (client: Client) => {
-    setClients([...clients, client]);
-  }
-
-  const handleClientUpdated = (client: Client) => {
-    setClients(clients.map(c => c.id === client.id ? client : c));
-  }
-
-  const handleClientDeleted = (clientId: number) => {
-    setClients(clients.filter(c => c.id !== clientId));
-  }
+  // Sort clients by ID descending to show newest first
+  const sortedClients = [...clients].sort((a, b) => b.id - a.id);
 
   return (
     <div className="flex-1 p-4 md:p-8 space-y-4">
@@ -71,7 +61,7 @@ export default function ClientesPage() {
             Gerencie todos os seus clientes.
           </p>
         </div>
-        <ClientFormDialog onClientAdded={handleClientAdded}>
+        <ClientFormDialog onClientAdded={addClient}>
           <Button>
             <PlusCircle className="mr-2 h-4 w-4" />
             Adicionar Cliente
@@ -97,7 +87,7 @@ export default function ClientesPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {clients.map((client) => {
+              {sortedClients.map((client) => {
                 const whatsapp = getSalespersonWhatsapp(client.salesperson);
                 return (
                   <TableRow key={client.id}>
@@ -144,7 +134,7 @@ export default function ClientesPage() {
                           <DropdownMenuLabel>Ações</DropdownMenuLabel>
                            <ClientFormDialog
                               client={client}
-                              onClientUpdated={handleClientUpdated}
+                              onClientUpdated={updateClient}
                               trigger={<DropdownMenuItem onSelect={(e) => e.preventDefault()}>Editar</DropdownMenuItem>}
                            />
                           <DropdownMenuSeparator />
@@ -161,7 +151,7 @@ export default function ClientesPage() {
                               </AlertDialogHeader>
                               <AlertDialogFooter>
                                 <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                <AlertDialogAction onClick={() => handleClientDeleted(client.id)}>Excluir</AlertDialogAction>
+                                <AlertDialogAction onClick={() => deleteClient(client.id)}>Excluir</AlertDialogAction>
                               </AlertDialogFooter>
                             </AlertDialogContent>
                           </AlertDialog>
