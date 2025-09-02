@@ -39,85 +39,36 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setLoading(true);
     const userId = user.uid;
 
-    const clientsQuery = query(collection(db, 'clients'), where('userId', '==', userId));
-    const unsubscribeClients = onSnapshot(clientsQuery, (snapshot) => {
-      const clientsData = snapshot.docs.map(toClient);
-      setClients(clientsData);
-      setLoading(false); 
-    }, (error) => {
-      console.error("Error fetching clients:", error);
+    const setupListener = (collectionName: string, setData: (data: any[]) => void, transform?: (doc: any) => any) => {
+      return new Promise<() => void>((resolve, reject) => {
+        const q = query(collection(db, collectionName), where('userId', '==', userId));
+        const unsubscribe = onSnapshot(q, (snapshot) => {
+          const data = snapshot.docs.map(transform || ((doc: any) => ({ id: doc.id, ...doc.data() })));
+          setData(data);
+          resolve(unsubscribe); // Resolve with the unsubscribe function once the first snapshot is received.
+        }, (error) => {
+          console.error(`Error fetching ${collectionName}:`, error);
+          reject(error); // Reject the promise on error.
+        });
+      });
+    };
+
+    const listenersPromise = Promise.all([
+      setupListener('clients', setClients, toClient),
+      setupListener('salespeople', setSalespeople),
+      setupListener('companyConfig', (data) => setCompanyConfig(data.length > 0 ? data[0] : null)),
+    ]);
+
+    listenersPromise.then((unsubs) => {
+      setLoading(false);
+      // Return a function that unsubscribes from all listeners on cleanup.
+      return () => unsubs.forEach(unsub => unsub());
+    }).catch(error => {
+      console.error("Failed to setup listeners:", error);
       setLoading(false);
     });
 
-    const salespeopleQuery = query(collection(db, 'salespeople'), where('userId', '==', userId));
-    const unsubscribeSalespeople = onSnapshot(salespeopleQuery, (snapshot) => {
-      const salespeopleData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Salesperson));
-      setSalespeople(salespeopleData);
-    });
-
-    const companyConfigQuery = query(collection(db, 'companyConfig'), where('userId', '==', userId));
-    const unsubscribeCompanyConfig = onSnapshot(companyConfigQuery, (snapshot) => {
-        if (!snapshot.empty) {
-            const configDoc = snapshot.docs[0];
-            setCompanyConfig({ id: configDoc.id, ...configDoc.data() } as CompanyConfig);
-        } else {
-            setCompanyConfig(null);
-        }
-    });
-
-    return () => {
-      unsubscribeClients();
-      unsubscribeSalespeople();
-      unsubscribeCompanyConfig();
-    };
   }, [user]);
-
-  const salespeopleWithSales = useMemo(() => {
-    const salesMap = salespeople.reduce((acc, s) => {
-      acc[s.name] = 0;
-      return acc;
-    }, {} as Record<string, number>);
-
-    clients.forEach(client => {
-      if (client.status === 'Fechado' && salesMap.hasOwnProperty(client.salesperson)) {
-        salesMap[client.salesperson] += client.value;
-      }
-    });
-    
-    return salespeople.map(s => ({ ...s, sales: salesMap[s.name] || 0 }));
-  }, [clients, salespeople]);
-
-  const topSalespeople = useMemo(() => {
-    return [...salespeopleWithSales].sort((a, b) => b.sales - a.sales);
-  }, [salespeopleWithSales]);
-  
-  const monthlySales = useMemo(() => {
-    const newMonthlySales = initialMonthlySales.map(m => ({ ...m, total: 0 }));
-    clients.forEach(client => {
-      if (client.status === 'Fechado') {
-        const date = client.date instanceof Timestamp ? client.date.toDate() : client.date;
-        const monthIndex = date.getMonth();
-        if(newMonthlySales[monthIndex]) {
-          newMonthlySales[monthIndex].total += client.value;
-        }
-      }
-    });
-    return newMonthlySales;
-  }, [clients]);
-
-  const newClientsThisMonth = useMemo(() => {
-    const now = new Date();
-    const currentMonth = now.getMonth();
-    const currentYear = now.getFullYear();
-    const counts: Record<ClientStatus, number> = { "Negociando": 0, "Fechado": 0, "Desistiu": 0, "Não respondeu": 0 };
-    clients.forEach(client => {
-      const date = client.date instanceof Timestamp ? client.date.toDate() : client.date;
-      if(date.getFullYear() === currentYear && date.getMonth() === currentMonth) {
-        counts[client.status]++;
-      }
-    });
-    return counts;
-  }, [clients]);
 
   const addClient = useCallback(async (client: Omit<Client, 'id' | 'date' | 'userId'> & { date?: Date }) => {
     if (!user) throw new Error("Usuário não autenticado para adicionar cliente.");
@@ -131,7 +82,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [user]);
 
 
-  const updateClient = useCallback(async (updatedClient: Omit<Client, 'userId'>) => {
+  const updateClient = useCallback(async (updatedClient: Client) => {
      if (!user) throw new Error("Usuário não autenticado para atualizar cliente.");
      const { id, ...clientData } = updatedClient;
      const docRef = doc(db, 'clients', id);
@@ -185,6 +136,52 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await updateDoc(docRef, { logoUrl });
   }, [user, companyConfig]);
 
+  const salespeopleWithSales = useMemo(() => {
+    const salesMap = salespeople.reduce((acc, s) => {
+      acc[s.name] = 0;
+      return acc;
+    }, {} as Record<string, number>);
+
+    clients.forEach(client => {
+      if (client.status === 'Fechado' && salesMap.hasOwnProperty(client.salesperson)) {
+        salesMap[client.salesperson] += client.value;
+      }
+    });
+    
+    return salespeople.map(s => ({ ...s, sales: salesMap[s.name] || 0 }));
+  }, [clients, salespeople]);
+
+  const topSalespeople = useMemo(() => {
+    return [...salespeopleWithSales].sort((a, b) => b.sales - a.sales);
+  }, [salespeopleWithSales]);
+  
+  const monthlySales = useMemo(() => {
+    const newMonthlySales = initialMonthlySales.map(m => ({ ...m, total: 0 }));
+    clients.forEach(client => {
+      if (client.status === 'Fechado') {
+        const date = client.date instanceof Timestamp ? client.date.toDate() : client.date;
+        const monthIndex = date.getMonth();
+        if(newMonthlySales[monthIndex]) {
+          newMonthlySales[monthIndex].total += client.value;
+        }
+      }
+    });
+    return newMonthlySales;
+  }, [clients]);
+
+  const newClientsThisMonth = useMemo(() => {
+    const now = new Date();
+    const currentMonth = now.getMonth();
+    const currentYear = now.getFullYear();
+    const counts: Record<ClientStatus, number> = { "Negociando": 0, "Fechado": 0, "Desistiu": 0, "Não respondeu": 0 };
+    clients.forEach(client => {
+      const date = client.date instanceof Timestamp ? client.date.toDate() : client.date;
+      if(date.getFullYear() === currentYear && date.getMonth() === currentMonth) {
+        counts[client.status]++;
+      }
+    });
+    return counts;
+  }, [clients]);
 
   const getClientsBySalesperson = useCallback((salespersonName: string) => {
     return clients.filter(c => c.salesperson === salespersonName).sort((a, b) => {
@@ -257,3 +254,5 @@ export function useAppContext() {
   }
   return context;
 }
+
+    
