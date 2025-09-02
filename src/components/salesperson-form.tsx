@@ -16,29 +16,29 @@ export function SalespersonForm({ onFinished }: SalespersonFormProps) {
   const { addSalesperson } = useAppContext();
   const { toast } = useToast();
 
-  const [newSalespersonName, setNewSalespersonName] = useState("");
-  const [newSalespersonWhatsapp, setNewSalespersonWhatsapp] = useState("");
+  const [name, setName] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!newSalespersonName.trim() || !newSalespersonWhatsapp.trim() || isSubmitting) {
+    if (!name.trim() || !whatsapp.trim() || isSubmitting) {
       return;
     }
 
     setIsSubmitting(true);
     try {
       await addSalesperson({
-        name: newSalespersonName,
-        whatsapp: newSalespersonWhatsapp,
+        name: name,
+        whatsapp: whatsapp,
       });
       toast({
         title: "Sucesso!",
         description: "Novo vendedor adicionado.",
       });
-      setNewSalespersonName("");
-      setNewSalespersonWhatsapp("");
-      onFinished(); // Chama a função para fechar o diálogo
+      setName("");
+      setWhatsapp("");
+      onFinished(); 
     } catch (error) {
       console.error("Erro ao adicionar vendedor:", error);
       toast({
@@ -61,8 +61,8 @@ export function SalespersonForm({ onFinished }: SalespersonFormProps) {
           <Input
             id="name"
             placeholder="Ex: João Silva"
-            value={newSalespersonName}
-            onChange={(e) => setNewSalespersonName(e.target.value)}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
             className="col-span-3"
             required
             disabled={isSubmitting}
@@ -75,8 +75,8 @@ export function SalespersonForm({ onFinished }: SalespersonFormProps) {
           <Input
             id="whatsapp"
             placeholder="Ex: 5511999998888"
-            value={newSalespersonWhatsapp}
-            onChange={(e) => setNewSalespersonWhatsapp(e.target.value)}
+            value={whatsapp}
+            onChange={(e) => setWhatsapp(e.target.value)}
             className="col-span-3"
             required
             disabled={isSubmitting}
