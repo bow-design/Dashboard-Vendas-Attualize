@@ -20,11 +20,19 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { clients, vendedores } from "@/lib/data";
 import type { Salesperson, Client, ClientStatus } from "@/lib/types";
-import { Handshake, CheckCircle, XCircle } from "lucide-react";
+import { Handshake, CheckCircle, XCircle, MoreHorizontal } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 
 export default function VendedorDetailPage() {
   const params = useParams();
@@ -145,7 +153,8 @@ export default function VendedorDetailPage() {
               <TableRow>
                 <TableHead>Cliente</TableHead>
                 <TableHead>Cidade</TableHead>
-                <TableHead className="text-right">Situação</TableHead>
+                <TableHead>Situação</TableHead>
+                <TableHead className="text-right">Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -153,10 +162,26 @@ export default function VendedorDetailPage() {
                 <TableRow key={client.name}>
                   <TableCell className="font-medium">{client.name}</TableCell>
                   <TableCell>{client.city}</TableCell>
-                  <TableCell className="text-right">
+                  <TableCell>
                     <Badge variant={getStatusVariant(client.status)} className="capitalize">
                       {client.status}
                     </Badge>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" className="h-8 w-8 p-0">
+                          <span className="sr-only">Abrir menu</span>
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuLabel>Ações</DropdownMenuLabel>
+                        <DropdownMenuItem>Editar</DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem className="text-destructive">Excluir</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </TableCell>
                 </TableRow>
               ))}

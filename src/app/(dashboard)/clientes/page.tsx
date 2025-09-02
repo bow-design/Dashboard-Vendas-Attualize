@@ -1,16 +1,130 @@
-import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+"use client";
+
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
+import { clients, vendedores } from "@/lib/data";
+import type { Client, ClientStatus } from "@/lib/types";
+import { MoreHorizontal, PlusCircle } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 
 export default function ClientesPage() {
+
+  const getStatusVariant = (status: ClientStatus) => {
+    switch (status) {
+      case "Fechado":
+        return "default";
+      case "Negociando":
+        return "secondary";
+      case "Desistiu":
+        return "destructive";
+      case "Não respondeu":
+        return "outline";
+      default:
+        return "outline";
+    }
+  };
+
+    const getSalespersonWhatsapp = (name: string) => {
+        const salesperson = vendedores.find(v => v.name === name);
+        return salesperson ? salesperson.whatsapp : '';
+    }
+
   return (
-    <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed shadow-sm m-8">
-      <div className="flex flex-col items-center gap-1 text-center">
-        <h3 className="text-2xl font-bold tracking-tight">
-          Página de Clientes
-        </h3>
-        <p className="text-sm text-muted-foreground">
-          Conteúdo a ser implementado.
-        </p>
-      </div>
+    <div className="flex-1 p-4 md:p-8 space-y-4">
+        <div className="flex justify-between items-center">
+            <div>
+            <h2 className="text-3xl font-bold tracking-tight">Clientes</h2>
+            <p className="text-muted-foreground">
+                Gerencie todos os seus clientes.
+            </p>
+            </div>
+            <Button>
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Adicionar Cliente
+            </Button>
+        </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Todos os Clientes</CardTitle>
+          <CardDescription>
+            Lista completa de clientes da sua empresa.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Cliente</TableHead>
+                <TableHead>Vendedor</TableHead>
+                <TableHead>Cidade</TableHead>
+                <TableHead>Situação</TableHead>
+                <TableHead className="text-right">Ações</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {clients.map((client, index) => {
+                const whatsapp = getSalespersonWhatsapp(client.salesperson);
+                return (
+                    <TableRow key={index}>
+                    <TableCell className="font-medium">{client.name}</TableCell>
+                    <TableCell>
+                        <div className="flex items-center gap-2">
+                        {client.salesperson}
+                        {whatsapp && (
+                            <Button variant="ghost" size="icon" className="h-7 w-7" asChild>
+                            <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer">
+                                <WhatsappIcon className="h-4 w-4 text-green-500" />
+                            </a>
+                            </Button>
+                        )}
+                        </div>
+                    </TableCell>
+                    <TableCell>{client.city}</TableCell>
+                    <TableCell>
+                        <Badge variant={getStatusVariant(client.status)} className="capitalize">
+                        {client.status}
+                        </Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" className="h-8 w-8 p-0">
+                          <span className="sr-only">Abrir menu</span>
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuLabel>Ações</DropdownMenuLabel>
+                        <DropdownMenuItem>Editar</DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem className="text-destructive">Excluir</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                    </TableRow>
+                )
+              })}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
     </div>
   );
 }
