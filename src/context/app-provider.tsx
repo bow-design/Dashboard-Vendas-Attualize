@@ -39,41 +39,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setLoading(true);
     const userId = user.uid;
 
-    const setupListener = (collectionName: string, setData: (data: any[]) => void, transform?: (doc: any) => any) => {
-      const q = query(collection(db, collectionName), where('userId', '==', userId));
-      return onSnapshot(q, (snapshot) => {
-        const data = snapshot.docs.map(transform || ((doc: any) => ({ id: doc.id, ...doc.data() })));
-        setData(data);
-      }, (error) => {
-        console.error(`Error fetching ${collectionName}:`, error);
-      });
-    };
+    const clientQuery = query(collection(db, "clients"), where("userId", "==", userId));
+    const salespeopleQuery = query(collection(db, "salespeople"), where("userId", "==", userId));
+    const configQuery = query(collection(db, "companyConfig"), where("userId", "==", userId));
 
-    const initialLoad = async () => {
-      try {
-        const clientQuery = query(collection(db, "clients"), where("userId", "==", userId));
-        await getDocs(clientQuery);
+    const unsubClients = onSnapshot(clientQuery, 
+      (snapshot) => { setClients(snapshot.docs.map(toClient)); setLoading(false); }, 
+      (error) => { console.error("Error fetching clients:", error); setLoading(false); }
+    );
 
-        const unsubClients = setupListener('clients', setClients, toClient);
-        const unsubSalespeople = setupListener('salespeople', setSalespeople);
-        const unsubConfig = setupListener('companyConfig', (data) => setCompanyConfig(data.length > 0 ? data[0] : null));
-        
-        return [unsubClients, unsubSalespeople, unsubConfig];
-      } catch (error) {
-        console.error("Initial data load failed: ", error);
-        return [];
-      } finally {
-        setLoading(false);
-      }
-    };
-    
-    let unsubscribers: (() => void)[] = [];
-    initialLoad().then(unsubs => {
-        unsubscribers = unsubs;
-    });
+    const unsubSalespeople = onSnapshot(salespeopleQuery, 
+      (snapshot) => { setSalespeople(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Salesperson))); },
+      (error) => { console.error("Error fetching salespeople:", error); }
+    );
+
+    const unsubConfig = onSnapshot(configQuery, 
+      (snapshot) => { setCompanyConfig(snapshot.docs.length > 0 ? { id: snapshot.docs[0].id, ...snapshot.docs[0].data() } as CompanyConfig : null); },
+      (error) => { console.error("Error fetching company config:", error); }
+    );
 
     return () => {
-      unsubscribers.forEach(unsub => unsub());
+      unsubClients();
+      unsubSalespeople();
+      unsubConfig();
     };
 
   }, [user]);
@@ -265,3 +253,5 @@ export function useAppContext() {
   }
   return context;
 }
+
+    
