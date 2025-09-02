@@ -49,9 +49,9 @@ export default function LoginPage() {
     }
   };
   
-  // Não renderiza nada enquanto verifica o estado (loading) ou se já existe um usuário (redirecionando).
-  // Isso evita um "flash" da tela de login para usuários já autenticados.
-  if (loading || user) {
+  // Exibe a tela de carregamento enquanto a autenticação está sendo verificada
+  // ou se um usuário já existe (e o redirecionamento está em andamento).
+  if (loading || (!loading && user)) {
     return (
        <div className="flex h-screen w-full items-center justify-center space-x-4">
         <Skeleton className="h-12 w-12 rounded-full" />
