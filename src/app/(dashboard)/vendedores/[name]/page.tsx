@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 import {
   Card,
@@ -18,7 +19,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import type { ClientStatus, Client } from "@/lib/types";
+import type { ClientStatus, Client, Salesperson } from "@/lib/types";
 import { Handshake, CheckCircle, XCircle, MoreHorizontal, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -35,6 +36,20 @@ import { ClientFormDialog } from "@/components/client-form-dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useAppContext } from "@/context/app-provider";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { getSalespeople as fetchSalespeople } from "@/lib/data-fetching";
+
+// Esta função é necessária para o build estático (output: 'export')
+export async function generateStaticParams() {
+  try {
+    const salespeople = await fetchSalespeople();
+    return salespeople.map((salesperson) => ({
+      name: encodeURIComponent(salesperson.name),
+    }));
+  } catch (error) {
+    console.error("Failed to generate static params:", error);
+    return [];
+  }
+}
 
 export default function VendedorDetailPage() {
   const params = useParams();
@@ -49,8 +64,14 @@ export default function VendedorDetailPage() {
 
   if (!salesperson) {
     return (
-      <div className="flex flex-1 items-center justify-center">
-        <p>Vendedor não encontrado.</p>
+      <div className="flex flex-1 items-center justify-center p-4 md:p-8">
+        <div className="text-center">
+            <h2 className="text-2xl font-bold">Vendedor não encontrado</h2>
+            <p className="text-muted-foreground">O vendedor que você está procurando pode ter sido removido.</p>
+             <Button asChild className="mt-4">
+                <Link href="/vendedores">Voltar para Vendedores</Link>
+            </Button>
+        </div>
       </div>
     );
   }
@@ -85,7 +106,7 @@ export default function VendedorDetailPage() {
       title: "Desistiu",
       value: statusCounts["Desistiu"] || 0,
       icon: <XCircle className="h-5 w-5 text-muted-foreground" />,
-      change: `+${newClientsThisMonth.Desistiu || 0} este mês_`,
+      change: `+${newClientsThisMonth.Desistiu || 0} este mês`,
     },
     {
       title: "Não respondeu",
