@@ -41,15 +41,9 @@ export default function VendedoresPage() {
   const { salespeople, addSalesperson } = useAppContext();
   const { toast } = useToast();
   
-  const [isOpen, setIsOpen] = useState(false);
   const [newSalespersonName, setNewSalespersonName] = useState("");
   const [newSalespersonWhatsapp, setNewSalespersonWhatsapp] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const resetForm = () => {
-    setNewSalespersonName("");
-    setNewSalespersonWhatsapp("");
-  }
 
   const handleAddSalesperson = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -64,8 +58,9 @@ export default function VendedoresPage() {
           title: "Sucesso!",
           description: "Novo vendedor adicionado.",
         });
-        resetForm();
-        setIsOpen(false); // Fecha o diálogo com sucesso
+        // A lógica para fechar o diálogo será gerenciada pelo próprio componente Dialog
+        setNewSalespersonName("");
+        setNewSalespersonWhatsapp("");
       } catch (error) {
         console.error("Erro ao adicionar vendedor:", error);
         toast({
@@ -75,6 +70,7 @@ export default function VendedoresPage() {
         });
       } finally {
         setIsSubmitting(false);
+        // O Dialog fechará automaticamente se o botão de submit estiver dentro de um DialogClose ou se for o comportamento padrão
       }
     }
   };
@@ -95,13 +91,9 @@ export default function VendedoresPage() {
             Gerencie sua equipe de vendas.
           </p>
         </div>
-        <Dialog open={isOpen} onOpenChange={(open) => {
-          if (isSubmitting) return; // Não deixa fechar enquanto envia
-          setIsOpen(open);
-          if (!open) resetForm();
-        }}>
+        <Dialog>
           <DialogTrigger asChild>
-            <Button onClick={() => setIsOpen(true)}>
+            <Button>
               <PlusCircle className="mr-2 h-4 w-4" />
               Adicionar Vendedor
             </Button>
@@ -145,9 +137,6 @@ export default function VendedoresPage() {
                 </div>
               </div>
               <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setIsOpen(false)} disabled={isSubmitting}>
-                  Cancelar
-                </Button>
                 <Button type="submit" disabled={isSubmitting}>
                   {isSubmitting ? "Adicionando..." : "Adicionar Vendedor"}
                 </Button>
