@@ -9,8 +9,7 @@ const firebaseConfig = {
   projectId: "attualize-insights-53a53",
   storageBucket: "attualize-insights-53a53.appspot.com",
   messagingSenderId: "1097381029385",
-  appId: "1:1097381029385:web:6111880e0b7590b65bbad8",
-  measurementId: "G-XXXXXXXXXX"
+  appId: "1:1097381029385:web:6111880e0b7590b65bbad8"
 };
 
 
