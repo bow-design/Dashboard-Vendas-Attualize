@@ -9,8 +9,8 @@ const firebaseConfig = {
   storageBucket: "attualize-insights.appspot.com",
   apiKey: "AIzaSyCBg90eXXqLRtTpPMnf4BnLzvdZz9czWCw",
   authDomain: "attualize-insights.firebaseapp.com",
-  measurementId: "",
-  messagingSenderId: "1097381029385"
+  messagingSenderId: "1097381029385",
+  measurementId: "G-XXXXXXXXXX"
 };
 
 // Initialize Firebase
