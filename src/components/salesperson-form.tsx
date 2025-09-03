@@ -1,10 +1,12 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
@@ -13,13 +15,28 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import {
+    Form,
+    FormControl,
+    FormField,
+    FormItem,
+    FormLabel,
+    FormMessage,
+} from "@/components/ui/form";
 import type { Salesperson } from "@/lib/types";
+
+const salespersonFormSchema = z.object({
+  name: z.string().min(2, { message: "O nome deve ter pelo menos 2 caracteres." }),
+  whatsapp: z.string().min(10, { message: "O número do WhatsApp é inválido." }),
+});
+
+type SalespersonFormValues = z.infer<typeof salespersonFormSchema>;
 
 interface SalespersonFormProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   salesperson?: Salesperson | null;
-  onSave: (data: { name: string; whatsapp: string; id?: string }) => Promise<void>;
+  onSave: (data: SalespersonFormValues & { id?: string }) => Promise<void>;
 }
 
 export function SalespersonForm({
@@ -28,37 +45,26 @@ export function SalespersonForm({
   salesperson,
   onSave,
 }: SalespersonFormProps) {
-  const [name, setName] = useState("");
-  const [whatsapp, setWhatsapp] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  
+  const form = useForm<SalespersonFormValues>({
+    resolver: zodResolver(salespersonFormSchema),
+    defaultValues: {
+        name: "",
+        whatsapp: "",
+    },
+  });
+
   const isEditing = !!salesperson;
+  const isSubmitting = form.formState.isSubmitting;
 
   useEffect(() => {
-    if (salesperson && open) {
-      setName(salesperson.name);
-      setWhatsapp(salesperson.whatsapp);
-    } 
-    if (!open) {
-      setName("");
-      setWhatsapp("");
-      setIsSubmitting(false); 
+    if (open) {
+      form.reset(salesperson ? { name: salesperson.name, whatsapp: salesperson.whatsapp } : { name: "", whatsapp: "" });
     }
-  }, [salesperson, open]);
+  }, [open, salesperson, form]);
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (isSubmitting) return;
-
-    setIsSubmitting(true);
-    const dataToSave: { name: string; whatsapp: string; id?: string } = { name, whatsapp };
-    if (isEditing && salesperson) {
-      dataToSave.id = salesperson.id;
-    }
-    
+  const handleSubmit = async (values: SalespersonFormValues) => {
+    const dataToSave = { ...values, id: isEditing ? salesperson?.id : undefined };
     await onSave(dataToSave);
-    
-    setIsSubmitting(false);
     onOpenChange(false);
   };
 
@@ -67,49 +73,49 @@ export function SalespersonForm({
       <DialogContent className="sm:max-w-[425px]" onInteractOutside={(e) => {
           if (isSubmitting) e.preventDefault();
       }}>
-         <form onSubmit={handleSubmit}>
-            <DialogHeader>
-              <DialogTitle>{isEditing ? "Editar Vendedor" : "Adicionar Novo Vendedor"}</DialogTitle>
-              <DialogDescription>
-                {isEditing ? "Atualize os dados do vendedor." : "Preencha os dados para cadastrar um novo vendedor."}
-              </DialogDescription>
-            </DialogHeader>
-            <div className="grid gap-4 py-4">
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="name" className="text-right">
-                  Nome
-                </Label>
-                <Input
-                  id="name"
-                  placeholder="Ex: João Silva"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="col-span-3"
-                  required
-                  disabled={isSubmitting}
-                />
-              </div>
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="whatsapp" className="text-right">
-                  WhatsApp
-                </Label>
-                <Input
-                  id="whatsapp"
-                  placeholder="Ex: 5511999998888"
-                  value={whatsapp}
-                  onChange={(e) => setWhatsapp(e.target.value)}
-                  className="col-span-3"
-                  required
-                  disabled={isSubmitting}
-                />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? "Salvando..." : (isEditing ? "Salvar Alterações" : "Adicionar Vendedor")}
-              </Button>
-            </DialogFooter>
-         </form>
+        <Form {...form}>
+            <form onSubmit={form.handleSubmit(handleSubmit)}>
+                <DialogHeader>
+                  <DialogTitle>{isEditing ? "Editar Vendedor" : "Adicionar Novo Vendedor"}</DialogTitle>
+                  <DialogDescription>
+                    {isEditing ? "Atualize os dados do vendedor." : "Preencha os dados para cadastrar um novo vendedor."}
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                  <FormField
+                    control={form.control}
+                    name="name"
+                    render={({ field }) => (
+                      <FormItem className="grid grid-cols-4 items-center gap-4">
+                        <FormLabel className="text-right">Nome</FormLabel>
+                        <FormControl className="col-span-3">
+                          <Input placeholder="Ex: João Silva" {...field} disabled={isSubmitting} />
+                        </FormControl>
+                        <FormMessage className="col-start-2 col-span-3" />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="whatsapp"
+                    render={({ field }) => (
+                      <FormItem className="grid grid-cols-4 items-center gap-4">
+                        <FormLabel className="text-right">WhatsApp</FormLabel>
+                        <FormControl className="col-span-3">
+                          <Input placeholder="Ex: 5511999998888" {...field} disabled={isSubmitting} />
+                        </FormControl>
+                        <FormMessage className="col-start-2 col-span-3" />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                <DialogFooter>
+                  <Button type="submit" disabled={isSubmitting}>
+                    {isSubmitting ? "Salvando..." : (isEditing ? "Salvar Alterações" : "Adicionar Vendedor")}
+                  </Button>
+                </DialogFooter>
+            </form>
+        </Form>
       </DialogContent>
     </Dialog>
   );
