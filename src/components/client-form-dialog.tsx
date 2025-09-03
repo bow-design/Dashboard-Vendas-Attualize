@@ -114,7 +114,7 @@ export function ClientFormDialog({ open, onOpenChange, client, onClientAdded, on
       });
     } finally {
         setIsSubmitting(false);
-    }
+
   };
 
   return (
@@ -241,4 +241,5 @@ export function ClientFormDialog({ open, onOpenChange, client, onClientAdded, on
       </DialogContent>
     </Dialog>
   );
+  }
 }
