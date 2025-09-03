@@ -1,7 +1,10 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -11,235 +14,221 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import type { Client, ClientStatus } from "@/lib/types";
-import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
-import { CalendarIcon } from "lucide-react";
-import { Calendar } from "./ui/calendar";
-import { format } from "date-fns";
-import { cn } from "@/lib/utils";
-import { Timestamp } from "firebase/firestore";
-import { useToast } from "@/hooks/use-toast";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useAppContext } from "@/context/app-provider";
+import type { Client, ClientStatus } from "@/lib/types";
+import { useToast } from "@/hooks/use-toast";
+
+const clientFormSchema = z.object({
+  name: z.string().min(2, { message: "O nome deve ter pelo menos 2 caracteres." }),
+  city: z.string().min(2, { message: "A cidade deve ter pelo menos 2 caracteres." }),
+  salesperson: z.string().min(1, { message: "Selecione um vendedor." }),
+  status: z.enum(["Negociando", "Fechado", "Desistiu", "Não respondeu"]),
+  value: z.coerce.number().min(0, { message: "O valor deve ser positivo." }),
+});
+
+type ClientFormValues = z.infer<typeof clientFormSchema>;
 
 interface ClientFormDialogProps {
-  client?: Omit<Client, 'date'> & { date: Date | Timestamp };
-  onClientAdded?: (client: Omit<Client, 'id' | 'userId' | 'date'> & { date?: Date }) => Promise<void>;
-  onClientUpdated?: (client: Omit<Client, 'date'> & { date: Date | Timestamp }) => Promise<void>;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  client?: Client | null;
+  onClientAdded?: (data: Omit<Client, 'id' | 'userId' | 'date'>) => Promise<void>;
+  onClientUpdated?: (data: Client) => Promise<void>;
 }
 
-export function ClientFormDialog({ open, onOpenChange, client, onClientAdded, onClientUpdated }: ClientFormDialogProps) {
+export default function ClientFormDialog({
+  open,
+  onOpenChange,
+  client,
+  onClientAdded,
+  onClientUpdated,
+}: ClientFormDialogProps) {
   const { salespeople } = useAppContext();
   const { toast } = useToast();
   
-  const [name, setName] = useState("");
-  const [city, setCity] = useState("");
-  const [salesperson, setSalesperson] = useState("");
-  const [status, setStatus] = useState<ClientStatus>("Negociando");
-  const [value, setValue] = useState(0);
-  const [date, setDate] = useState<Date | undefined>(new Date());
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const form = useForm<ClientFormValues>({
+    resolver: zodResolver(clientFormSchema),
+    defaultValues: {
+      name: "",
+      city: "",
+      salesperson: "",
+      status: "Negociando",
+      value: 0,
+    },
+  });
 
   const isEditing = !!client;
+  const isSubmitting = form.formState.isSubmitting;
 
   useEffect(() => {
-    if (client && open) {
-      setName(client.name || "");
-      setCity(client.city || "");
-      setSalesperson(client.salesperson || "");
-      setStatus(client.status || "Negociando");
-      setValue(client.value || 0);
-      const clientDate = client.date;
-      if (clientDate instanceof Timestamp) {
-        setDate(clientDate.toDate());
-      } else if (clientDate instanceof Date) {
-        setDate(clientDate);
-      } else {
-        setDate(new Date());
-      }
-    } else if (!open) {
-      resetForm();
+    if (open && client) {
+      form.reset({
+        name: client.name,
+        city: client.city,
+        salesperson: client.salesperson,
+        status: client.status,
+        value: client.value,
+      });
+    } else if (open && !client) {
+      form.reset({
+        name: "",
+        city: "",
+        salesperson: "",
+        status: "Negociando",
+        value: 0,
+      });
     }
-  }, [client, open]);
+  }, [open, client, form]);
 
-  const resetForm = () => {
-    setName("");
-    setCity("");
-    setSalesperson("");
-    setStatus("Negociando");
-    setValue(0);
-    setDate(new Date());
-    setIsSubmitting(false);
-  };
-
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (isSubmitting) return;
-
-    setIsSubmitting(true);
+  const handleSubmit = async (values: ClientFormValues) => {
     try {
       if (isEditing && client && onClientUpdated) {
-        await onClientUpdated({
-          id: client.id,
-          name,
-          city,
-          salesperson,
-          status,
-          value: Number(value) || 0,
-          date: date || new Date(),
-          userId: client.userId
-        });
-         toast({ title: "Sucesso!", description: "Cliente atualizado." });
-      } else if (!isEditing && onClientAdded) {
-        await onClientAdded({
-          name,
-          city,
-          salesperson,
-          status,
-          value: Number(value) || 0,
-          date: date || new Date(),
-        });
+        await onClientUpdated({ ...client, ...values });
+        toast({ title: "Sucesso!", description: "Cliente atualizado." });
+      } else if (onClientAdded) {
+        await onClientAdded(values);
         toast({ title: "Sucesso!", description: "Novo cliente adicionado." });
       }
       onOpenChange(false);
     } catch (error) {
-       console.error("Erro ao salvar cliente:", error);
        toast({
         variant: "destructive",
         title: "Erro ao salvar cliente",
         description: "Não foi possível salvar os dados. Tente novamente.",
       });
-    } finally {
-        setIsSubmitting(false);
     }
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px]" onInteractOutside={(e) => {
+      <DialogContent className="sm:max-w-[480px]" onInteractOutside={(e) => {
           if (isSubmitting) e.preventDefault();
       }}>
-        <form onSubmit={handleSubmit}>
-            <DialogHeader>
-              <DialogTitle>{isEditing ? "Editar Cliente" : "Adicionar Novo Cliente"}</DialogTitle>
-              <DialogDescription>
-                {isEditing ? "Atualize os dados do cliente." : "Preencha os dados para cadastrar um novo cliente."}
-              </DialogDescription>
-            </DialogHeader>
-            <div className="grid gap-4 py-4">
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="name" className="text-right">
-                  Nome
-                </Label>
-                <Input
-                  id="name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="col-span-3"
-                  placeholder="Nome do cliente"
-                  required
-                  disabled={isSubmitting}
-                />
-              </div>
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="city" className="text-right">
-                  Cidade
-                </Label>
-                <Input
-                  id="city"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  className="col-span-3"
-                  placeholder="Cidade do cliente"
-                  required
-                  disabled={isSubmitting}
-                />
-              </div>
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="value" className="text-right">
-                  Valor
-                </Label>
-                <Input
-                  id="value"
-                  type="number"
-                  value={value}
-                  onChange={(e) => setValue(Number(e.target.value))}
-                  className="col-span-3"
-                  placeholder="Valor da venda"
-                  disabled={isSubmitting}
-                />
-              </div>
-              <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="date" className="text-right">
-                    Data
-                  </Label>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant={"outline"}
-                        className={cn(
-                          "col-span-3 justify-start text-left font-normal",
-                          !date && "text-muted-foreground"
+        <Form {...form}>
+            <form onSubmit={form.handleSubmit(handleSubmit)}>
+                <DialogHeader>
+                  <DialogTitle>{isEditing ? "Editar Cliente" : "Adicionar Novo Cliente"}</DialogTitle>
+                  <DialogDescription>
+                    {isEditing ? "Atualize os dados do cliente." : "Preencha os dados para cadastrar um novo cliente."}
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                  <FormField
+                    control={form.control}
+                    name="name"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Nome do Cliente</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Ex: Organizações Tabajara" {...field} disabled={isSubmitting} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="city"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Cidade</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Ex: São Paulo" {...field} disabled={isSubmitting} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                   <FormField
+                    control={form.control}
+                    name="salesperson"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Vendedor Responsável</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value} disabled={isSubmitting}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Selecione um vendedor" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {salespeople.map((v) => (
+                                <SelectItem key={v.id} value={v.name}>{v.name}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                   <div className="grid grid-cols-2 gap-4">
+                     <FormField
+                        control={form.control}
+                        name="value"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Valor do Orçamento (R$)</FormLabel>
+                            <FormControl>
+                              <Input type="number" placeholder="Ex: 5000" {...field} disabled={isSubmitting} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
                         )}
-                        disabled={isSubmitting}
-                      >
-                        <CalendarIcon className="mr-2 h-4 w-4" />
-                        {date ? format(date, "PPP") : <span>Escolha uma data</span>}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0">
-                      <Calendar
-                        mode="single"
-                        selected={date}
-                        onSelect={setDate}
-                        initialFocus
                       />
-                    </PopoverContent>
-                  </Popover>
+                      <FormField
+                        control={form.control}
+                        name="status"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Situação</FormLabel>
+                             <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value} disabled={isSubmitting}>
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Selecione a situação" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  <SelectItem value="Negociando">Negociando</SelectItem>
+                                  <SelectItem value="Fechado">Fechado</SelectItem>
+                                  <SelectItem value="Desistiu">Desistiu</SelectItem>
+                                  <SelectItem value="Não respondeu">Não respondeu</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                   </div>
                 </div>
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="salesperson" className="text-right">
-                  Vendedor
-                </Label>
-                <Select value={salesperson} onValueChange={setSalesperson} disabled={isSubmitting} required>
-                    <SelectTrigger className="col-span-3">
-                        <SelectValue placeholder="Selecione um vendedor" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {salespeople.map(v => (
-                            <SelectItem key={v.id} value={v.name}>{v.name}</SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-              </div>
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="status" className="text-right">
-                  Situação
-                </Label>
-                <Select value={status} onValueChange={(value) => setStatus(value as ClientStatus)} disabled={isSubmitting}>
-                    <SelectTrigger className="col-span-3">
-                        <SelectValue placeholder="Selecione a situação" />
-                    </Trigger>
-                    <SelectContent>
-                        <SelectItem value="Negociando">Negociando</SelectItem>
-                        <SelectItem value="Fechado">Fechado</SelectItem>
-                        <SelectItem value="Desistiu">Desistiu</SelectItem>
-                        <SelectItem value="Não respondeu">Não respondeu</SelectItem>
-                    </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <DialogFooter>
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? "Salvando..." : (isEditing ? "Salvar Alterações" : "Adicionar Cliente")}
-              </Button>
-            </DialogFooter>
-        </form>
+                <DialogFooter>
+                  <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
+                    Cancelar
+                  </Button>
+                  <Button type="submit" disabled={isSubmitting}>
+                    {isSubmitting ? "Salvando..." : (isEditing ? "Salvar Alterações" : "Adicionar Cliente")}
+                  </Button>
+                </DialogFooter>
+            </form>
+        </Form>
       </DialogContent>
     </Dialog>
   );
 }
+
+    
