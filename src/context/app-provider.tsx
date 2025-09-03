@@ -4,13 +4,13 @@
 import { createContext, useContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
 import type { Client, ClientStatus, MonthlySale, Salesperson, CompanyConfig, AppContextType } from '@/lib/types';
 import { db, auth } from '@/lib/firebase';
-import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, Timestamp, query, where, writeBatch } from 'firebase/firestore';
+import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, Timestamp, query, where, writeBatch, getDocs, type DocumentSnapshot } from 'firebase/firestore';
 import { useAuth } from './auth-provider';
 import { monthlySales as initialMonthlySalesData } from '@/lib/data';
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
-const toClient = (doc: FirebaseFirestore.DocumentSnapshot): Client => {
+const toClient = (doc: DocumentSnapshot): Client => {
   const data = doc.data()!;
   return {
     id: doc.id,
