@@ -116,7 +116,7 @@ export function ClientFormDialog({ open, onOpenChange, client, onClientAdded, on
     } finally {
         setIsSubmitting(false);
     }
- };
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
