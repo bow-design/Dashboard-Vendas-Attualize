@@ -115,7 +115,7 @@ export function ClientFormDialog({ open, onOpenChange, client, onClientAdded, on
     } finally {
         setIsSubmitting(false);
     }
-  };
+ };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -222,7 +222,7 @@ export function ClientFormDialog({ open, onOpenChange, client, onClientAdded, on
                 <Select value={status} onValueChange={(value) => setStatus(value as ClientStatus)} disabled={isSubmitting}>
                     <SelectTrigger className="col-span-3">
                         <SelectValue placeholder="Selecione a situação" />
-                    </Trigger>
+                    </SelectTrigger> {/* <- corrigido */}
                     <SelectContent>
                         <SelectItem value="Negociando">Negociando</SelectItem>
                         <SelectItem value="Fechado">Fechado</SelectItem>
