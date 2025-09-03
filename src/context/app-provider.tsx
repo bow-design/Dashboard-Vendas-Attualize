@@ -98,7 +98,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await addDoc(collection(db, 'clients'), fullClientData);
   };
 
-  const updateClient = async (updatedClient: Client) => {
+  const updateClient = async (updatedClient: Omit<Client, 'date'> & { date: Date | Timestamp }) => {
      const currentUser = auth.currentUser;
      if (!currentUser) throw new Error("Usuário não autenticado para atualizar cliente.");
      const { id, ...clientData } = updatedClient;
@@ -106,7 +106,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
      
      const dateToUpdate = clientData.date instanceof Timestamp 
         ? clientData.date 
-        : Timestamp.fromDate(new Date(clientData.date));
+        : Timestamp.fromDate(clientData.date);
      
      await updateDoc(docRef, { ...clientData, date: dateToUpdate, userId: currentUser.uid });
   };
@@ -278,4 +278,6 @@ export function useAppContext() {
   }
   return context;
 }
+    
+
     
