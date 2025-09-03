@@ -163,7 +163,7 @@ export function ClientList() {
             }
           }}
           client={editingClient}
-          onClientUpdated={updateClient as any}
+          onClientUpdated={updateClient}
         />
       )}
     </>
