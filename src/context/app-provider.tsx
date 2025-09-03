@@ -4,7 +4,7 @@
 import { createContext, useContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
 import type { Client, ClientStatus, MonthlySale, Salesperson, CompanyConfig, AppContextType } from '@/lib/types';
 import { db, auth } from '@/lib/firebase';
-import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, Timestamp, query, where } from 'firebase/firestore';
+import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, Timestamp, query, where, writeBatch } from 'firebase/firestore';
 import { useAuth } from './auth-provider';
 import { monthlySales as initialMonthlySalesData } from '@/lib/data';
 
@@ -147,7 +147,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const deleteSalesperson = async (salespersonId: string) => {
     const currentUser = auth.currentUser;
     if (!currentUser) throw new Error("Usuário não autenticado para excluir vendedor.");
-    await deleteDoc(doc(db, 'salespeople', salespersonId));
+
+    const clientsOfSalespersonQuery = query(collection(db, 'clients'), where('salesperson', '==', salespeople.find(s => s.id === salespersonId)?.name), where('userId', '==', currentUser.uid));
+    
+    const batch = writeBatch(db);
+    
+    const clientsSnapshot = await getDocs(clientsOfSalespersonQuery);
+    clientsSnapshot.forEach(clientDoc => {
+        batch.delete(clientDoc.ref);
+    });
+
+    const salespersonDocRef = doc(db, 'salespeople', salespersonId);
+    batch.delete(salespersonDocRef);
+
+    await batch.commit();
   };
 
   const updateCompanyLogo = async (logoFile: File) => {
@@ -233,7 +246,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return counts;
   }, [clients]);
 
-  const value: AppContextType = useMemo(() => ({
+  const value: AppContextType = {
     clients,
     salespeople: salespeopleWithSales,
     topSalespeople,
@@ -250,16 +263,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     updateCompanyLogo,
     getClientsBySalesperson,
     getNewClientsThisMonthBySalesperson,
-  }), [
-    clients,
-    salespeopleWithSales,
-    topSalespeople,
-    monthlySales,
-    newClientsThisMonth,
-    companyConfig,
-    loading,
-    // Removidas as funções de escrita das dependências do useMemo para garantir referências estáveis
-  ]);
+  };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
