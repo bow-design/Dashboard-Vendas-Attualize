@@ -11,7 +11,7 @@ export interface Client {
   city: string;
   status: ClientStatus;
   value: number;
-  date: Date | Timestamp;
+  date: Timestamp; // Data will always be a Timestamp from Firestore
   userId: string;
 }
 
@@ -57,7 +57,7 @@ export interface AppContextType {
   companyConfig: CompanyConfig | null;
   loading: boolean;
   addClient: (client: Omit<Client, 'id' | 'userId' | 'date'> & { date?: Date }) => Promise<void>;
-  updateClient: (updatedClient: Client) => Promise<void>;
+  updateClient: (updatedClient: Omit<Client, 'date'> & { date: Date | Timestamp }) => Promise<void>;
   deleteClient: (clientId: string) => Promise<void>;
   addSalesperson: (salesperson: Omit<Salesperson, 'id' | 'userId' | 'sales' | 'avatar'>) => Promise<void>;
   updateSalesperson: (salesperson: Pick<Salesperson, 'id' | 'name' | 'whatsapp'>) => Promise<void>;

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -26,6 +27,7 @@ import {
 import { ClientFormDialog } from "../client-form-dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "../ui/alert-dialog";
 import { useAppContext } from "@/context/app-provider";
+import { Timestamp } from "firebase/firestore";
 
 export function ClientList() {
   const { clients, salespeople, updateClient, deleteClient } = useAppContext();
@@ -53,8 +55,8 @@ export function ClientList() {
   
   // Sort clients by date descending to show newest first, and take top 5
   const recentClients = [...clients].sort((a, b) => {
-    const dateA = a.date instanceof Date ? a.date.getTime() : a.date.seconds * 1000;
-    const dateB = b.date instanceof Date ? b.date.getTime() : b.date.seconds * 1000;
+    const dateA = (a.date as Timestamp).toDate().getTime();
+    const dateB = (b.date as Timestamp).toDate().getTime();
     return dateB - dateA;
   }).slice(0, 5);
 
@@ -161,7 +163,7 @@ export function ClientList() {
             }
           }}
           client={editingClient}
-          onClientUpdated={updateClient}
+          onClientUpdated={updateClient as any}
         />
       )}
     </>

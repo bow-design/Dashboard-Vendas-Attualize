@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -24,9 +25,9 @@ import { useToast } from "@/hooks/use-toast";
 import { useAppContext } from "@/context/app-provider";
 
 interface ClientFormDialogProps {
-  client?: Client;
+  client?: Omit<Client, 'date'> & { date: Date | Timestamp };
   onClientAdded?: (client: Omit<Client, 'id' | 'userId' | 'date'> & { date?: Date }) => Promise<void>;
-  onClientUpdated?: (client: Client) => Promise<void>;
+  onClientUpdated?: (client: Omit<Client, 'date'> & { date: Date | Timestamp }) => Promise<void>;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -222,7 +223,7 @@ export function ClientFormDialog({ open, onOpenChange, client, onClientAdded, on
                 <Select value={status} onValueChange={(value) => setStatus(value as ClientStatus)} disabled={isSubmitting}>
                     <SelectTrigger className="col-span-3">
                         <SelectValue placeholder="Selecione a situação" />
-                    </SelectTrigger> {/* <- corrigido */}
+                    </Trigger>
                     <SelectContent>
                         <SelectItem value="Negociando">Negociando</SelectItem>
                         <SelectItem value="Fechado">Fechado</SelectItem>
