@@ -98,7 +98,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await addDoc(collection(db, 'clients'), fullClientData);
   };
 
-  const updateClient = async (updatedClient: Client) => {
+  const updateClient = async (updatedClient: Omit<Client, 'date'> & { date: Date | Timestamp }) => {
      const currentUser = auth.currentUser;
      if (!currentUser) throw new Error("Usuário não autenticado para atualizar cliente.");
      const { id, ...clientData } = updatedClient;
@@ -175,8 +175,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
 
   const salespeopleWithSales = useMemo(() => {
-    if (loading) return salespeople;
-
     const salesMap = new Map<string, number>();
     clients.forEach(client => {
       if (client.status === 'Fechado') {
@@ -189,7 +187,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       ...s,
       sales: salesMap.get(s.name) || 0,
     }));
-  }, [clients, salespeople, loading]);
+  }, [clients, salespeople]);
 
   const topSalespeople = useMemo(() => {
     return [...salespeopleWithSales].sort((a, b) => b.sales - a.sales);
@@ -280,5 +278,3 @@ export function useAppContext() {
   }
   return context;
 }
-
-    
