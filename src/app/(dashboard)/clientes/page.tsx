@@ -13,9 +13,10 @@ import {
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
 import type { Client, ClientStatus } from "@/lib/types";
-import { MoreHorizontal, PlusCircle } from "lucide-react";
+import { MoreHorizontal, PlusCircle, Search } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -35,6 +36,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function ClientesPage() {
   const { clients, salespeople, addClient, updateClient, deleteClient, loading } = useAppContext();
   const [statusFilter, setStatusFilter] = useState<ClientStatus | "Todos">("Todos");
+  const [searchTerm, setSearchTerm] = useState("");
   const [isAddClientOpen, setIsAddClientOpen] = useState(false);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
 
@@ -58,9 +60,11 @@ export default function ClientesPage() {
     return salesperson ? salesperson.whatsapp : "";
   };
 
-  const filteredClients = statusFilter === "Todos"
-    ? clients
-    : clients.filter(client => client.status === statusFilter);
+  const filteredClients = clients.filter(client => {
+    const statusMatch = statusFilter === "Todos" || client.status === statusFilter;
+    const searchMatch = searchTerm === "" || client.name.toLowerCase().includes(searchTerm.toLowerCase());
+    return statusMatch && searchMatch;
+  });
 
   const renderSkeleton = () => (
     [...Array(5)].map((_, i) => (
@@ -98,15 +102,27 @@ export default function ClientesPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Tabs value={statusFilter} onValueChange={(value) => setStatusFilter(value as ClientStatus | "Todos")} className="mb-4">
-              <TabsList>
-                <TabsTrigger value="Todos">Todos</TabsTrigger>
-                <TabsTrigger value="Negociando">Negociando</TabsTrigger>
-                <TabsTrigger value="Fechado">Fechado</TabsTrigger>
-                <TabsTrigger value="Desistiu">Desistiu</TabsTrigger>
-                <TabsTrigger value="Não respondeu">Não respondeu</TabsTrigger>
-              </TabsList>
-            </Tabs>
+            <div className="flex flex-col sm:flex-row items-center justify-between mb-4 gap-4">
+                <Tabs value={statusFilter} onValueChange={(value) => setStatusFilter(value as ClientStatus | "Todos")}>
+                  <TabsList>
+                    <TabsTrigger value="Todos">Todos</TabsTrigger>
+                    <TabsTrigger value="Negociando">Negociando</TabsTrigger>
+                    <TabsTrigger value="Fechado">Fechado</TabsTrigger>
+                    <TabsTrigger value="Desistiu">Desistiu</TabsTrigger>
+                    <TabsTrigger value="Não respondeu">Não respondeu</TabsTrigger>
+                  </TabsList>
+                </Tabs>
+                <div className="relative w-full sm:max-w-xs">
+                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Input
+                        type="search"
+                        placeholder="Pesquisar cliente..."
+                        className="pl-8 sm:w-full"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                </div>
+            </div>
             <Table>
               <TableHeader>
                 <TableRow>
