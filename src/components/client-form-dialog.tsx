@@ -31,7 +31,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useAppContext } from "@/context/app-provider";
-import type { Client, ClientStatus } from "@/lib/types";
+import type { Client } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 
 const clientFormSchema = z.object({
@@ -59,7 +59,7 @@ export default function ClientFormDialog({
   onClientAdded,
   onClientUpdated,
 }: ClientFormDialogProps) {
-  const { salespeople } = useAppContext();
+  const { salespeople, loading } = useAppContext();
   const { toast } = useToast();
   
   const form = useForm<ClientFormValues>({
@@ -89,12 +89,12 @@ export default function ClientFormDialog({
       form.reset({
         name: "",
         city: "",
-        salesperson: "",
+        salesperson: salespeople.length > 0 ? salespeople[0].name : "",
         status: "Negociando",
         value: 0,
       });
     }
-  }, [open, client, form]);
+  }, [open, client, form, salespeople]);
 
   const handleSubmit = async (values: ClientFormValues) => {
     try {
@@ -161,14 +161,14 @@ export default function ClientFormDialog({
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Vendedor Responsável</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value} disabled={isSubmitting}>
+                        <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value} disabled={isSubmitting || loading}>
                           <FormControl>
                             <SelectTrigger>
-                              <SelectValue placeholder="Selecione um vendedor" />
+                              <SelectValue placeholder={loading ? "Carregando..." : "Selecione um vendedor"} />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            {salespeople.map((v) => (
+                            {!loading && salespeople.map((v) => (
                                 <SelectItem key={v.id} value={v.name}>{v.name}</SelectItem>
                             ))}
                           </SelectContent>
@@ -220,7 +220,7 @@ export default function ClientFormDialog({
                   <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
                     Cancelar
                   </Button>
-                  <Button type="submit" disabled={isSubmitting}>
+                  <Button type="submit" disabled={isSubmitting || loading}>
                     {isSubmitting ? "Salvando..." : (isEditing ? "Salvar Alterações" : "Adicionar Cliente")}
                   </Button>
                 </DialogFooter>

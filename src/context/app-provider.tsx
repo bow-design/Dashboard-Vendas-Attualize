@@ -15,7 +15,7 @@ const toClient = (doc: DocumentSnapshot): Client => {
   return {
     id: doc.id,
     ...data,
-    date: data.date as Timestamp, // data is always a timestamp from firestore
+    date: data.date, // data.date is already a Timestamp from firestore
   } as Client;
 };
 
@@ -44,45 +44,45 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     const unsubs: (() => void)[] = [];
 
-    const setupListeners = async () => {
-        const promises = [
-            new Promise<void>((resolve) => {
-                const clientUnsub = onSnapshot(clientQuery, (snapshot) => {
-                    setClients(snapshot.docs.map(toClient));
-                    resolve();
-                }, () => resolve());
-                unsubs.push(clientUnsub);
-            }),
-            new Promise<void>((resolve) => {
-                const salespersonUnsub = onSnapshot(salespeopleQuery, (snapshot) => {
-                    setSalespeople(snapshot.docs.map(d => ({ id: d.id, ...d.data() } as Salesperson)));
-                    resolve();
-                }, () => resolve());
-                unsubs.push(salespersonUnsub);
-            }),
-            new Promise<void>((resolve) => {
-                const configUnsub = onSnapshot(configQuery, (snapshot) => {
-                    if (!snapshot.empty) {
-                        setCompanyConfig({ id: snapshot.docs[0].id, ...snapshot.docs[0].data() } as CompanyConfig);
-                    }
-                    resolve();
-                }, () => resolve());
-                unsubs.push(configUnsub);
-            })
-        ];
+    let clientsLoaded = false;
+    let salespeopleLoaded = false;
+    let configLoaded = false;
 
-        await Promise.all(promises);
+    const checkLoading = () => {
+      if (clientsLoaded && salespeopleLoaded && configLoaded) {
         setLoading(false);
+      }
     };
+    
+    const clientUnsub = onSnapshot(clientQuery, (snapshot) => {
+        setClients(snapshot.docs.map(toClient));
+        clientsLoaded = true;
+        checkLoading();
+    }, () => { clientsLoaded = true; checkLoading(); });
+    unsubs.push(clientUnsub);
 
-    setupListeners();
+    const salespersonUnsub = onSnapshot(salespeopleQuery, (snapshot) => {
+        setSalespeople(snapshot.docs.map(d => ({ id: d.id, ...d.data() } as Salesperson)));
+        salespeopleLoaded = true;
+        checkLoading();
+    }, () => { salespeopleLoaded = true; checkLoading(); });
+    unsubs.push(salespersonUnsub);
+    
+    const configUnsub = onSnapshot(configQuery, (snapshot) => {
+        if (!snapshot.empty) {
+            setCompanyConfig({ id: snapshot.docs[0].id, ...snapshot.docs[0].data() } as CompanyConfig);
+        }
+        configLoaded = true;
+        checkLoading();
+    }, () => { configLoaded = true; checkLoading(); });
+    unsubs.push(configUnsub);
 
     return () => {
       unsubs.forEach(unsub => unsub());
     };
   }, [user]);
 
-  const addClient = async (clientData: Omit<Client, 'id' | 'userId' | 'date'> & { date?: Date }) => {
+  const addClient = async (clientData: Omit<Client, 'id' | 'userId' | 'date'>) => {
     const currentUser = auth.currentUser;
     if (!currentUser) throw new Error("Usuário não autenticado para adicionar cliente.");
     
@@ -92,13 +92,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       salesperson: clientData.salesperson || "",
       status: clientData.status || "Negociando",
       value: clientData.value || 0,
-      date: Timestamp.fromDate(clientData.date || new Date()),
+      date: Timestamp.fromDate(new Date()),
       userId: currentUser.uid,
     };
     await addDoc(collection(db, 'clients'), fullClientData);
   };
 
-  const updateClient = async (updatedClient: Omit<Client, 'date'> & { date: Date | Timestamp }) => {
+  const updateClient = async (updatedClient: Client) => {
      const currentUser = auth.currentUser;
      if (!currentUser) throw new Error("Usuário não autenticado para atualizar cliente.");
      const { id, ...clientData } = updatedClient;
@@ -175,18 +175,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
 
   const salespeopleWithSales = useMemo(() => {
-    const salesMap = salespeople.reduce((acc, s) => {
-      acc[s.name] = 0;
-      return acc;
-    }, {} as Record<string, number>);
+    const salesMap = new Map<string, number>();
+    salespeople.forEach(s => salesMap.set(s.name, 0));
 
     clients.forEach(client => {
-      if (client.status === 'Fechado' && salesMap.hasOwnProperty(client.salesperson)) {
-        salesMap[client.salesperson] += client.value;
+      if (client.status === 'Fechado' && salesMap.has(client.salesperson)) {
+        salesMap.set(client.salesperson, (salesMap.get(client.salesperson) || 0) + client.value);
       }
     });
     
-    return salespeople.map(s => ({ ...s, sales: salesMap[s.name] || 0 }));
+    return salespeople.map(s => ({ ...s, sales: salesMap.get(s.name) || 0 }));
   }, [clients, salespeople]);
 
   const topSalespeople = useMemo(() => {
@@ -198,7 +196,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     
     clients.forEach(client => {
       if (client.status === 'Fechado') {
-        const date = (client.date as Timestamp).toDate();
+        const date = client.date.toDate();
         const monthIndex = date.getMonth();
         if(newMonthlySales[monthIndex]) {
           newMonthlySales[monthIndex].total += client.value;
@@ -214,7 +212,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const currentYear = now.getFullYear();
     const counts: Record<ClientStatus, number> = { "Negociando": 0, "Fechado": 0, "Desistiu": 0, "Não respondeu": 0 };
     clients.forEach(client => {
-      const date = (client.date as Timestamp).toDate();
+      const date = client.date.toDate();
       if(date.getFullYear() === currentYear && date.getMonth() === currentMonth) {
         if(counts[client.status] !== undefined) {
           counts[client.status]++;
@@ -226,7 +224,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const getClientsBySalesperson = useCallback((salespersonName: string) => {
     return clients.filter(c => c.salesperson === salespersonName).sort((a, b) => {
-      return (b.date as Timestamp).toDate().getTime() - (a.date as Timestamp).toDate().getTime();
+      return b.date.toDate().getTime() - a.date.toDate().getTime();
     });
   }, [clients]);
 
@@ -238,7 +236,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     clients.forEach(client => {
       if (client.salesperson === salespersonName) {
-        const date = (client.date as Timestamp).toDate();
+        const date = client.date.toDate();
         if(date.getFullYear() === currentYear && date.getMonth() === currentMonth) {
           if(counts[client.status] !== undefined) {
             counts[client.status]++;
@@ -278,6 +276,3 @@ export function useAppContext() {
   }
   return context;
 }
-    
-
-    
