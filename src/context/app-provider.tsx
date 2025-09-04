@@ -106,7 +106,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
      
      const dateToUpdate = clientData.date instanceof Timestamp 
         ? clientData.date 
-        : Timestamp.fromDate(clientData.date);
+        : Timestamp.fromDate(clientData.date as any);
      
      await updateDoc(docRef, { ...clientData, date: dateToUpdate, userId: currentUser.uid });
   };
@@ -175,17 +175,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
 
   const salespeopleWithSales = useMemo(() => {
-    const salesMap = new Map<string, number>();
-    salespeople.forEach(s => salesMap.set(s.name, 0));
+    if (loading) return salespeople;
 
+    const salesMap = new Map<string, number>();
     clients.forEach(client => {
-      if (client.status === 'Fechado' && salesMap.has(client.salesperson)) {
-        salesMap.set(client.salesperson, (salesMap.get(client.salesperson) || 0) + client.value);
+      if (client.status === 'Fechado') {
+        const currentSales = salesMap.get(client.salesperson) || 0;
+        salesMap.set(client.salesperson, currentSales + client.value);
       }
     });
-    
-    return salespeople.map(s => ({ ...s, sales: salesMap.get(s.name) || 0 }));
-  }, [clients, salespeople]);
+
+    return salespeople.map(s => ({
+      ...s,
+      sales: salesMap.get(s.name) || 0,
+    }));
+  }, [clients, salespeople, loading]);
 
   const topSalespeople = useMemo(() => {
     return [...salespeopleWithSales].sort((a, b) => b.sales - a.sales);
@@ -276,3 +280,5 @@ export function useAppContext() {
   }
   return context;
 }
+
+    
