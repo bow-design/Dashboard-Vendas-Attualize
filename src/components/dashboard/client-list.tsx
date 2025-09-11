@@ -23,6 +23,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
 } from "@/components/ui/dropdown-menu";
 import ClientFormDialog from "../client-form-dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "../ui/alert-dialog";
@@ -52,6 +54,10 @@ export function ClientList() {
     const salesperson = salespeople.find(v => v.name === name);
     return salesperson ? salesperson.whatsapp : '';
   }
+
+  const handleStatusChange = async (client: Client, newStatus: ClientStatus) => {
+    await updateClient({ ...client, status: newStatus });
+  };
   
   // Sort clients by date descending to show newest first, and take top 5
   const recentClients = [...clients].sort((a, b) => {
@@ -108,9 +114,32 @@ export function ClientList() {
                         }).format(client.value)}
                       </TableCell>
                     <TableCell>
-                      <Badge variant={getStatusVariant(client.status)} className="capitalize">
-                        {client.status}
-                      </Badge>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" className="p-0 h-auto">
+                              <Badge
+                                variant={getStatusVariant(client.status)}
+                                className="capitalize cursor-pointer"
+                              >
+                                {client.status}
+                              </Badge>
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="start">
+                            <DropdownMenuLabel>Alterar Situação</DropdownMenuLabel>
+                            <DropdownMenuRadioGroup
+                              value={client.status}
+                              onValueChange={(newStatus) =>
+                                handleStatusChange(client, newStatus as ClientStatus)
+                              }
+                            >
+                              <DropdownMenuRadioItem value="Negociando">Negociando</DropdownMenuRadioItem>
+                              <DropdownMenuRadioItem value="Fechado">Fechado</DropdownMenuRadioItem>
+                              <DropdownMenuRadioItem value="Desistiu">Desistiu</DropdownMenuRadioItem>
+                              <DropdownMenuRadioItem value="Não respondeu">Não respondeu</DropdownMenuRadioItem>
+                            </DropdownMenuRadioGroup>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                     </TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu>

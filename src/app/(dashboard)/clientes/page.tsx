@@ -24,6 +24,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
 } from "@/components/ui/dropdown-menu";
 import ClientFormDialog from "@/components/client-form-dialog";
 
@@ -65,6 +67,10 @@ export default function ClientesPage() {
     const searchMatch = searchTerm === "" || client.name.toLowerCase().includes(searchTerm.toLowerCase());
     return statusMatch && searchMatch;
   });
+
+  const handleStatusChange = async (client: Client, newStatus: ClientStatus) => {
+    await updateClient({ ...client, status: newStatus });
+  };
 
   const renderSkeleton = () => (
     [...Array(5)].map((_, i) => (
@@ -169,12 +175,32 @@ export default function ClientesPage() {
                         }).format(client.value)}
                       </TableCell>
                       <TableCell>
-                        <Badge
-                          variant={getStatusVariant(client.status)}
-                          className="capitalize"
-                        >
-                          {client.status}
-                        </Badge>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" className="p-0 h-auto">
+                              <Badge
+                                variant={getStatusVariant(client.status)}
+                                className="capitalize cursor-pointer"
+                              >
+                                {client.status}
+                              </Badge>
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="start">
+                            <DropdownMenuLabel>Alterar Situação</DropdownMenuLabel>
+                            <DropdownMenuRadioGroup
+                              value={client.status}
+                              onValueChange={(newStatus) =>
+                                handleStatusChange(client, newStatus as ClientStatus)
+                              }
+                            >
+                              <DropdownMenuRadioItem value="Negociando">Negociando</DropdownMenuRadioItem>
+                              <DropdownMenuRadioItem value="Fechado">Fechado</DropdownMenuRadioItem>
+                              <DropdownMenuRadioItem value="Desistiu">Desistiu</DropdownMenuRadioItem>
+                              <DropdownMenuRadioItem value="Não respondeu">Não respondeu</DropdownMenuRadioItem>
+                            </DropdownMenuRadioGroup>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </TableCell>
                       <TableCell className="text-right">
                         <DropdownMenu>
